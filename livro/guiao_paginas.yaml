@@ -1,0 +1,2764 @@
+# =====================================================================
+# GUIÃO PÁGINA A PÁGINA — D. SEBASTIÃO: O CAVALEIRO DO TEMPO (Livro I)
+# =====================================================================
+# Este ficheiro é a fonte de verdade do livro. Os scripts em ./scripts
+# leem-no para gerar imagens, compor páginas e criar o PDF.
+#
+# COMO EDITAR
+# - layout: forma da página (ver lista em scripts/layouts.py ou no LEIA-ME).
+#   O número de quadros tem de bater com o layout (ex.: grelha_6 = 6 quadros).
+# - mundo: historico | sombrio | atemporal | sagrado | nevoeiro
+#   (define cor de fundo, calhas, contorno dos quadros e o ambiente do prompt).
+# - personagens: lista "chave" ou "chave:variante" (ver secção personagens).
+# - visual: descrição da imagem (português; vai para o gerador de imagens).
+# - textos: o que é escrito por cima da imagem (nunca vai para o gerador).
+#     tipo: local | legenda | fala | pensamento | sfx | titulo | subtitulo
+#     quem: sebastiao | ivan | obs1 | obs2 | renegado | capitao | guarda | cardeal
+#     estilo (opcional): normal | grito | gelo | observador | renegado | sussurro
+#     pos (opcional): topo-esq | topo-dir | topo-centro | centro-esq | centro |
+#                     centro-dir | baixo-esq | baixo-centro | baixo-dir
+#     cauda (opcional, falas): [x, y] de 0 a 1 dentro do quadro, para onde aponta.
+# - foco (opcional): [x, y] ponto da imagem a manter visível no recorte.
+# - Depois de mudar o "visual" de um quadro, apaga a imagem em paineis/<modelo>/<estilo>/ ou
+#   corre o gerador com --forcar para esse quadro.
+# - Encena cada quadro: diz a câmara (plano/ângulo), o gesto a meio do movimento e a
+#   expressão concreta; quadros vizinhos não repetem enquadramento (guia_visual.md, parte 8).
+# =====================================================================
+
+livro:
+  titulo: "D. SEBASTIÃO"
+  subtitulo: "O CAVALEIRO DO TEMPO"
+  volume: "Livro I — O Desaparecido"
+  largura_px: 2000
+  altura_px: 2667
+  margem_px: 80
+
+introducao:
+  fundo: introducao/pergaminho_fundo.png
+  data: "Alcácer-Quibir — 3 de agosto de 1578"
+  paragrafos:
+  - "O sol de África cai enfim sobre este campo seco, mas o ardor no peito não abranda. Amanhã romperá o dia de glória para que Deus me guardou desde o berço."
+  - "Os meus capitães e o próprio Mulei Mohammed temem a sede, a multidão que o usurpador Mulei Moluco juntou além das colinas e até os estranhos ventos frios que há dias sopram de Leste sobre estas planícies. Mas não viemos ler agouros nem contar lanças — viemos restituir este trono e dilatar a Fé de Cristo. Irei na vanguarda, onde o perigo for maior, para que todos vejam como peleja o seu Rei."
+  - "Se a morte me vier ao encontro neste campo, não há fim mais alto para um príncipe cristão. Que amanheça depressa."
+  assinatura: "Rey"
+  modelo: gpt-image-2.6-flare
+  qualidade: medium
+  referencias:
+  - ../referencias_visuais/intro_portrait.jpg
+  - ../referencias_visuais/intro_landscape.jpg
+  prompt_fundo: >-
+    Create a cinematic, historically grounded still-life for a 16th-century Portuguese royal
+    diary, in a vertical portrait composition matching a single book page. Use the portrait
+    reference for the scroll layout and the landscape reference for the campaign-tent details.
+    A tall aged parchment scroll lies on a dark wooden table, with its complete top, bottom and
+    side edges visible. The parchment fills most of the image and has worn, slightly curled edges.
+    Keep a large, uninterrupted central writing field completely clean and blank for later
+    typesetting: absolutely no handwriting, letters, numerals, words, scribbles, pseudo-text or
+    watermark. Near the top of the parchment, place a small historically accurate 16th-century
+    Portuguese royal coat of arms and a red Cross of the Order of Christ, leaving the central
+    writing field clear. Near the lower right, place a red wax seal with a simple embossed royal
+    shield and no lettering, outside the writing field. A single candle casts warm light; a
+    ceramic inkwell and feather quill sit at the outer edge of the table without covering the
+    parchment. Intimate campaign tent on the eve of battle, dark oak, historically accurate 1578
+    materials, cinematic realism, not azulejo. Preserve generous margins inside the parchment
+    so all overlaid text can sit fully on the paper.
+
+# Estilo de desenho usado por omissão. Muda aqui ou usa --estilo nos scripts.
+# Cada estilo tem os seus quadros em paineis/<modelo>/<estilo>/, páginas em paginas/<estilo>/
+# e PDF em pdf/livro_<estilo>.pdf.
+estilo_ativo: azulejo
+
+# Regras de atuação e composição, comuns a todos os estilos (ver guia_visual.md, parte 8).
+direcao: >-
+  Acting: characters are alive and charismatic, with clear readable body language, weight,
+  asymmetry and contrapposto, caught mid-action (anticipation or follow-through, never a
+  frozen catalogue pose); hands always doing something meaningful; specific facial
+  expressions (doubt, irony, fatigue, curiosity), not generic scowls; eyelines lead the reader.
+  Composition: a deliberate camera with real depth (foreground framing element, midground
+  subject, background), strong silhouette, one clear focal point, purposeful angle (low, high,
+  over-the-shoulder, profile) and varied subject scale. Restraint: drama comes from the story
+  and the characters, not from constant lightning, rain, glowing eyes or clenched fists;
+  quiet moments stay quiet. Grounded, not a superhero comic. Depth without exaggeration:
+  each character shows one clear inner state plus a small contradiction (pride with doubt,
+  menace with patience, curiosity with fear) through posture, gaze and a small gesture, not
+  through grimaces; charisma comes from intention and stillness as much as from action.
+  Historically accurate 1578 details. Single illustration only, NO text, NO letters, NO
+  speech balloons, NO captions, NO panel borders, NO multiple panels.
+  Genre clarity: in historical/classical scenes, including supernatural events, use
+  period-plausible materials and physical traces. In azulejo scenes, show ruptures with
+  cracked, loose or missing tiles, exposed grey mortar, dust and suspended fragments.
+  Do not add portal-like light, energy beams, neon, holograms or sci-fi effects unless the
+  scene explicitly calls for science fiction. Keep classical and sci-fi visual languages
+  distinct unless an intentional hybrid is specified.
+
+# Registo = nível de acabamento do quadro, comum a todos os estilos (guia_visual.md, parte 8).
+# Cada quadro pode ter "registo: simples | normal | chave"; por omissão é "normal", e
+# "chave" quando o quadro ocupa a página sozinho. Um estilo pode detalhar cada registo em
+# estilos.<estilo>.registos (prompt e/ou referência próprios).
+registos:
+  simples: >-
+    Light and economical: few elements, one figure or one detail, the background suggested
+    or left empty, generous negative space; quick to read, a breathing pause between
+    denser panels.
+  normal: >-
+    Standard narrative finish: full scene with clear foreground, midground and background,
+    detail only where the eye must go.
+  chave: >-
+    Key moment of the book: maximum finish, richest detail and ornament, strongest
+    composition; used sparingly so it keeps its impact.
+
+# Estilos disponíveis. "prompt" vai para o gerador; "paleta" (opcional) substitui as cores dos
+# mundos, que passam a valer só como ambiente/luz; "referencia" é a imagem-modelo do estilo,
+# enviada antes das referências das personagens.
+estilos:
+  sketch:
+    nome: "Esboço"
+    referencia: ../referencias_visuais/estilos/sketch.png
+    prompt: >-
+      Very simple, quick storyboard thumbnail sketch: a few loose graphite pencil lines on
+      white paper, figures reduced to gesture lines and simple volumes, faces with only eyes,
+      brows and mouth marks, backgrounds suggested by two or three lines, no rendering, no
+      texture detail, at most one flat light grey tone to separate the subject. Nothing extra:
+      only what tells the story, but the pose, the camera angle and the expression must read
+      instantly.
+    paleta: "Monochrome graphite grey on white paper, no colour at all."
+  sin_city:
+    nome: "Noir de alto contraste (Sin City)"
+    referencia: ../referencias_visuais/estilos/sin_city.png
+    prompt: >-
+      Extreme high-contrast noir comic art: pure black and white ink, huge solid black masses,
+      characters carved out as white silhouettes, bold negative space, rain and dust as white
+      streaks and splatters, graphic and stark. The noir is applied to 1578, never to a
+      modern city: keep the Portuguese and European identity of the period clearly readable in
+      the silhouettes and white details: Renaissance plate armour, ruffs, the Cross of the
+      Order of Christ and the five Portuguese quinas shields, caravels, Manueline and
+      Renaissance architecture, Moorish, Russian and Roman details where the story goes.
+    paleta: >-
+      Pure black and white only, plus a single spot colour per image: crimson for Sebastião's
+      cape and blood, ice blue for Ivan's blade, frost and eyes, gold for sacred light, silver-blue
+      for the Observers' realm.
+  cavia:
+    nome: "Romance gráfico de autor (à Juan Cavia)"
+    referencia: ../referencias_visuais/estilos/cavia.png
+    prompt: >-
+      Contemporary Iberian-Argentine auteur graphic novel style, like Balada para Sophie and
+      Dogmendonza: expressive caricatured characters with elongated faces, big noses and very
+      readable acting, lively sensitive brush-ink line, rich muted cinematic digital colour with
+      soft textured light, theatrical staging, warmth and irony under the drama. The caricature
+      is in the proportions, never in Sebastião's temperament: he is a proud, intense,
+      impetuous and mystical young king, serious about his faith and his crown, never goofy,
+      clownish or ridiculous; his face shows pride, stubbornness, intensity, doubt and, later,
+      humility. Irony belongs to the situations and secondary characters, not to him; Ivan is
+      menacing, never a cartoon villain.
+  azulejo:
+    nome: "Azulejo português (revivalismo)"
+    referencia: ../referencias_visuais/estilos/azulejos/21911933_YoIeo.png
+    prompt: >-
+      Traditional Portuguese azulejo painting, faithful to Lisbon and Porto tile panels of the
+      18th century and their 20th-century revival: cobalt-blue brush painting on glossy white
+      tin-glazed tiles with visible square joints, fluid blue line plus graded blue washes
+      (from pale wash to deep cobalt), figures modelled with hatching like an engraving,
+      slight glaze shine. The fantastic is drawn as damage to the tile panel itself: the
+      time rift is tiles that crack, come loose and fall out of the wall showing bare grey
+      mortar and darkness; time travel pulls tiles out of the grid, tilted and misaligned;
+      History being altered is a panel remounted in the wrong order, scenes no longer
+      matching across the joints; anything erased is tiles left blank and unpainted; the
+      Renegade is a figure with missing tiles in his silhouette. The Observers' realm is
+      almost unpainted white tiles with only fine blue line and dotted constellations, as if
+      outside the painted world; the records of time are single loose tiles, each with its own
+      little scene. The cursed Blade spreads crazing (craquelure) through the glaze like
+      frost; the sacred Hilt brings warm yellow-ochre glaze; fog and memory are worn, faded,
+      eroded tiles of an old facade. Use these ideas only where the scene calls for them.
+    paleta: "Cobalt blue on white glaze only."
+    paleta_mundos:
+      historico: "A very small touch of yellow ochre is allowed on gold (banners, hilts)."
+      sombrio: "Ivan's world adds dark manganese purple-brown, as in 17th-century tiles, mixed with the blue."
+      sagrado: "Yellow ochre and a little manganese allowed in the ornament, like polychrome baroque frames."
+    registos:
+      simples:
+        referencia: ../referencias_visuais/estilos/azulejos/images23.jpeg
+        prompt: >-
+          The painter's simple drawing on a few large white tiles (2x2 to 3x2, joints
+          visible): confident blue brush outline, light washes, most of the glaze left white;
+          or an unfinished panel where only the figures are painted and the background tiles
+          are blank or missing.
+      normal:
+        referencia: ../referencias_visuais/estilos/azulejos/21911933_YoIeo.png
+        prompt: >-
+          Narrative azulejo panel without ornamental frame, the scene filling the tiles, like
+          the historical scenes in São Bento station.
+      chave:
+        referencia: ../referencias_visuais/estilos/azulejos/sao jorge Museu-do-Azulejo-3.jpg
+        prompt: >-
+          Full baroque panel: blue acanthus scrolls, shells, putti and an empty cartouche
+          frame the scene; dense detail and deep cobalt; on giant or monstrous threats, the
+          composition of the Adamastor panels (a huge figure in the storm clouds).
+mundos:
+  historico: "Warm saturated palette: orange sun, ochre sand, burnt earth, dried blood, crimson and gold accents."
+  sombrio: "Cold desaturated palette: deep blacks, iron grey, frost white, the only glow is ice blue (#7FB8D6); heavy solid black shadows; cold light from below."
+  atemporal: "Timeless realm palette: deep night blue (#0B1630), obsidian black, silver (#C7CED8), pale starlight; sourceless soft even light; thinner ink lines, almost no solid blacks; minimalist and solemn."
+  sagrado: "Sacred light palette: warm sacred gold (#E3B54A), marble white, travertine, near-white divine light pushing back cold blue frost and black shadows."
+  nevoeiro: "Dense white fog dominates, linen white and soft pink dawn light, melancholic, almost monochrome."
+
+personagens:
+  sebastiao:
+    referencia: ../referencias_visuais/ref_d_sebastiao_v2.png
+    descricao: >-
+      King Sebastian I of Portugal, age 24, no crown, short reddish-blond hair, sparse young
+      beard, fair skin, slightly prominent Habsburg lower lip, light intense eyes, ornate
+      blackened steel Renaissance plate armor with thin gold etchings, white ruff collar,
+      red Cross of the Order of Christ on the breastplate, short crimson cape, long knightly sword
+    variantes:
+      alcacer: "armor dented, covered in blood and dust, torn cape, sweat-soaked hair, fierce proud eyes"
+      observadores: "armor still battle-worn but lit by cold silver light, proud posture, raised chin"
+      praga: "armor repaired with fine glowing silver lines at the joints, proud, chin raised, alone"
+      derrota: "frost covering the armor, dark blood, lost eyes, broken posture"
+      recuperacao: "no armor, simple white linen tunic, bandaged, thoughtful lowered gaze"
+      vaticano: "renewed armor without vain ornaments, darker sober crimson cape, a golden sword hilt (the Hilt of Saint George) at his belt or in his left hand emitting a soft warm golden aura, calm firm eye-level gaze"
+      epilogo: "armor with a short silver cloak of the Observers over the shoulders, quiet sorrow"
+  ivan:
+    referencia: ../referencias_visuais/personagem_ivan_o_terrivel.png
+    descricao: >-
+      Tsar Ivan IV the Terrible, age 48 looking older, very tall, broad-shouldered, slightly
+      hunched predatory posture, long aquiline nose, sunken dark piercing eyes under heavy
+      brows, long pointed dark-brown beard with grey streaks, small red enamel icon of Saint George on the chest
+    variantes:
+      infiltracao: "black hooded monastic robe over chainmail and dark brocade caftan, iron staff with sharp tip"
+      lamina: "black hooded robe, holding a near-black sword blade with ice-blue glowing engravings gripped by its tang wrapped in leather, frost creeping up his fingers and beard, eyes glowing pale ice blue, face hollow and cadaverous"
+      kremlin: "golden tsar caftan and fur Cap of Monomakh, disheveled, wide haunted eyes"
+  oprichniki:
+    referencia: ../referencias_visuais/ref_oprichniki_v2.png
+    descricao: >-
+      elite Oprichniki of Ivan the Terrible, black monastic robes with tall pointed hoods,
+      iron half-masks shaped like dog muzzles covering only mouth and nose, eyes visible,
+      iron dog-head and broom emblems on belts, curved sabres
+    variantes:
+      mortais: "mortal men, cold disciplined eyes, no glow"
+      gelo: "frost on their iron masks, eyes glowing ice blue behind the masks, shadows trailing behind them like smoke"
+      disfarce: "disguised under brown merchant and pilgrim cloaks, hoods low"
+  observadores:
+    referencia: ../referencias_visuais/personagens_observadores.png
+    descricao: >-
+      two Time Observers, extremely tall slender androgynous ageless beings, pale grey skin,
+      serene fine features, silver irises, floor-length silver-grey robes falling straight
+      like stone with faint glowing constellation lines, hands hidden in sleeves, no weapons;
+      the first has a lighter robe, the second a darker robe and a thin line of light on the forehead
+  renegado:
+    referencia: ../referencias_visuais/personagem_agente_renegado.png
+    descricao: >-
+      a faceless renegade figure, tall silhouette in a torn darkened silver-grey robe, outline
+      flickering and incomplete like a glitching image, the face replaced by warped distorted
+      space, surrounding colors desaturated, always half hidden, never clearly visible
+  guarda:
+    referencia: ../referencias_visuais/ref_guarda_suica.png
+    descricao: >-
+      16th-century Papal Swiss Guards, wide slashed doublets and breeches striped blue, yellow
+      and red, steel morion helmets, breastplates, halberds, ordinary human faces showing fear and courage
+  capitao:
+    referencia: ../referencias_visuais/ref_guarda_suica.png
+    descricao: >-
+      the Swiss Guard commander, grizzled older man with short grey beard, scar across the cheek,
+      full steel cuirass, morion helmet with red plume, halberd
+  espada:
+    referencia: ../referencias_visuais/ref_espada_sao_jorge.png
+    descricao: >-
+      the Sword of Saint George: the Blade is broad straight near-black steel with a Latin
+      inscription and a coiled dragon engraving, ending in a bare tang; the Hilt has an old-gold
+      crossguard ending in dragon heads, silver-wrapped grip and a wheel pommel with Saint George slaying the dragon
+  cardeal:
+    descricao: "an old cardinal archivist in red robes with a lantern and heavy keys, tired wise face"
+  povo:
+    descricao: "simple 16th-century Portuguese people: fishermen, women in shawls, an old man, a child"
+  saadianos:
+    descricao: "Saadian Moroccan light cavalry in pale burnouses and turbans with long lances and leather adarga shields"
+  monge:
+    descricao: "an old Bohemian guardian monk in a brown habit with a lantern"
+
+locais:
+  alcacer: "Battle of Alcácer-Quibir, 4 August 1578, dry Moroccan plain, suffocating heat, thick dust and arquebus smoke, orange sun disk through haze, Portuguese Quinas banners, fallen horses"
+  dominio: "the timeless realm of the Observers: immense circular hall with no visible walls or ceiling dissolving into night-blue void, floor of polished black obsidian mirror reflecting constellations and thin flowing rivers of light (timelines), a raised stone ring engraved with astrolabe circles"
+  arquivo: "the archive of the Observers: floating translucent fragments of historical scenes like stained glass hanging in a night-blue void above a black mirror floor"
+  cura: "a healing niche in the Observers realm: a pale stone slab under soft light descending from above, fine silver threads of light"
+  alexandrov: "Alexandrova Sloboda, Ivan's fortified residence near Moscow, night, low vaulted chamber with Orthodox icons, candles, maps on a heavy table"
+  estrada: "a muddy road through dark Central European forests in autumn"
+  praga_exterior: "Prague 1578 at night in autumn, Prague Castle on the hill with the unfinished Gothic choir of St. Vitus Cathedral and black flying buttresses, the stone bridge over the Vltava, rooftops, light mist"
+  praga_catedral: "inside the unfinished Gothic choir of St. Vitus Cathedral at night, towering vaults, dark stained glass, few candles, enormous shadows"
+  praga_catacumbas: "an ancient Romanesque crypt and low barrel-vaulted catacombs under the cathedral, wet stone, bone niches, torchlight only"
+  praga_camara: "a circular Romanesque chamber deep under the cathedral, stone altar at the center with a carved slab of Latin seals, walls carved with Saint George slaying the dragon, torchlight"
+  praga_gelo: "the same circular Romanesque chamber now covered in thorn-like frost and ice stalactites, shadows moving on their own, ice-blue glow"
+  aldeia: "a 16th-century Bavarian village of timber and thatch under unseasonal heavy snow, doors marked with lime-painted plague crosses"
+  alpes: "a narrow Alpine pass in a violent blizzard, towering rock walls, snow"
+  roma_colina: "a hill outside Rome at night under a gathering storm, view of the city and of the unfinished St. Peter's Basilica: Michelangelo's drum without its dome, wrapped in wooden scaffolding and cranes"
+  vaticano: "the Vatican in 1578 on a stormy night: unfinished new St. Peter's Basilica with Michelangelo's drum completed but no dome, wooden scaffolding and cranes, the remaining facade and atrium of Old St. Peter's, no Bernini colonnade, irregular open dirt square, the Egyptian obelisk still standing beside the south side of the basilica, lightning"
+  vaticano_escadaria: "the wide stone entrance stairs and atrium in front of Old St. Peter's at night in a storm, bronze doors behind, scattered marble blocks and scaffolding used as barricades, rain"
+  vaticano_cofre: "a deep secret vault under the Vatican: marble and Roman brick corridor, iron doors with papal seals, chests, parchments, relics in niches, candlelight"
+  roma_telhados: "the rooftops of Rome at night under rain, the domeless drum of St. Peter's in the distance"
+  kremlin: "a royal chamber in the Moscow Kremlin at dawn, low vaulted ceiling painted with Orthodox frescoes, gold-framed icons of Saint George, red oil lamps, furs on the floor"
+  lisboa: "16th-century Lisbon at dawn on the bank of the Tagus, old houses climbing up to São Jorge Castle, carracks and caravels at anchor, dense white fog over the river"
+  lisboa_1580: "Lisbon in 1580, Spanish Habsburg banners entering the city, crowds watching in silence"
+  nevoeiro: "nothing but dense white fog, soft and endless"
+
+# =====================================================================
+# PÁGINAS
+# =====================================================================
+paginas:
+
+# ---------------------------------------------------------------- CAPA
+- numero: 0
+  ato: capa
+  mundo: sombrio
+  layout: splash
+  sangria: true
+  quadros:
+  - id: q1
+    personagens: [sebastiao:alcacer, ivan:lamina]
+    local: nevoeiro
+    plano: contrapicado a três quartos
+    visual: >-
+      Capa vertical, câmara baixa. D. Sebastião sai da poeira a meio de um passo em direção
+      ao leitor, a capa encarnada a chicotear, a espada arrastada na areia a deixar um sulco;
+      vira a cabeça por cima do ombro para trás, olhar desconfiado e curioso, não heroico.
+      Metade do corpo em luz quente de poeira dourada (esquerda), metade engolida por névoa e
+      geada azul (direita). Atrás dele, enorme e esbatido na névoa, Ivan inclina-se sobre a
+      cena como um predador, a lâmina azul-gelo atravessada no peito. Uma fenda vertical de
+      luz prateada separa os dois. Espaço vazio no topo para o título.
+    textos:
+    - {tipo: titulo, texto: "D. SEBASTIÃO", pos: topo-centro}
+    - {tipo: subtitulo, texto: "O CAVALEIRO DO TEMPO", pos: topo-centro}
+    - {tipo: subtitulo, texto: "Livro I — O Desaparecido", pos: baixo-centro}
+
+# ============================================================ ATO 1
+- numero: 1
+  ato: 1
+  mundo: historico
+  layout: grande_topo_duas
+  notas: "Página ímpar: termina em gancho (a lança)."
+  quadros:
+  - id: q1
+    plano: plano geral picado (câmara de grua)
+    local: alcacer
+    personagens: [saadianos]
+    visual: >-
+      Vista alta e opressiva do campo de batalha. Em primeiro plano, a enquadrar a esquerda,
+      um estandarte das Quinas rasgado preso na lança de um cavalo caído. A meio, a cavalaria
+      saadiana a rodar em círculo pela poeira. Ao centro, pequeno e cercado, um cavaleiro a pé
+      de capa encarnada. Fumo de arcabuz, o sol como disco alaranjado sufocante.
+    textos:
+    - {tipo: local, texto: "Alcácer-Quibir, 4 de agosto de 1578."}
+    - {tipo: legenda, texto: "As terras de Alcácer-Quibir consomem o destino de um reino.", pos: baixo-esq}
+  - id: q2
+    plano: plano médio ao nível do chão
+    local: alcacer
+    personagens: [sebastiao:alcacer, saadianos]
+    visual: >-
+      D. Sebastião a meio de um golpe: apara uma cimitarra saadiana com a espada, faíscas, o
+      tronco torcido, a bota cravada na areia, a boca aberta a gritar. Em primeiro plano, de
+      costas e desfocado, o ombro do inimigo. Armadura amolgada, poeira, energia e arrogância.
+    textos:
+    - {tipo: sfx, texto: "CLANG!", pos: topo-esq}
+    - {tipo: fala, quem: sebastiao, estilo: grito, texto: "Por Deus e pela Coroa... Eu não recuo!", pos: baixo-dir, cauda: [0.5, 0.35]}
+  - id: q3
+    plano: grande plano
+    registo: simples
+    local: alcacer
+    personagens: [sebastiao:alcacer, saadianos]
+    visual: >-
+      Grande plano do rosto de D. Sebastião a três quartos, olhos a abrir-se, uma gota de suor
+      a escorrer. Do canto inferior esquerdo entra, enorme e desfocada pelo movimento, a ponta
+      de ferro de uma lança saadiana apontada ao seu peito. A arrogância a dar lugar ao choque.
+    textos:
+    - {tipo: sfx, texto: "SWOOOSH—", pos: topo-esq}
+    - {tipo: pensamento, quem: sebastiao, texto: "É este o meu fim...?", pos: baixo-dir}
+
+- numero: 2
+  ato: 1
+  mundo: historico
+  layout: splash
+  sangria: true
+  notas: "Viragem de página: o tempo congela. Splash 1 de 5."
+  quadros:
+  - id: q1
+    plano: página inteira, câmara ligeiramente inclinada
+    local: alcacer
+    personagens: [sebastiao:alcacer, saadianos]
+    visual: >-
+      O tempo CONGELADO a meio do movimento, numa composição de página inteira ligeiramente
+      inclinada. À DIREITA, D. Sebastião está a pé, separado de qualquer cavalo; torce o corpo
+      para se esquivar, com a capa suspensa. À ESQUERDA, um único cavaleiro saadiano é o único
+      montado num cavalo empinado e aponta a lança ao peitoral do rei, parando antes de lhe tocar.
+      Manter rei, cavaleiro e cavalo como figuras distintas: o rei não monta esse cavalo. Grãos de
+      poeira, uma gota de sangue e uma flecha ficam suspensos no ar. Atrás do rei, o painel de
+      azulejos tem uma rutura vertical; peças rachadas, soltas e em falta revelam argamassa
+      cinzenta e escuridão, com algumas lascas suspensas. A rutura parece dano físico antigo,
+      sem núcleo luminoso, feixe, portal no ar ou efeito tecnológico. À volta, as cores quentes
+      desbotam para cinzento.
+    textos:
+    - {tipo: sfx, texto: "HUMMMMMMMM...", pos: centro-dir}
+    - {tipo: legenda, texto: "E então... o tempo parou.", pos: baixo-esq}
+
+- numero: 3
+  ato: 1
+  mundo: atemporal
+  layout: colunas_1_2
+  quadros:
+  - id: q1
+    plano: plano vertical contrapicado
+    local: nevoeiro
+    personagens: [sebastiao:alcacer]
+    visual: >-
+      Visto de baixo: o corpo de D. Sebastião arrancado para trás e para cima, para dentro da
+      fenda de luz, as costas arqueadas, um braço a tentar agarrar o vazio, a espada a escapar
+      dos dedos. Por baixo, o campo de batalha a desfazer-se em névoa branca densa.
+    textos:
+    - {tipo: fala, quem: sebastiao, estilo: grito, texto: "O que... que feitiçaria é esta?!", pos: topo-centro, cauda: [0.5, 0.5]}
+  - id: q2
+    plano: picado vertical por cima dos Observadores
+    local: dominio
+    personagens: [sebastiao:observadores, observadores]
+    visual: >-
+      Câmara alta, por cima dos ombros dos dois Observadores, que enquadram o topo da imagem
+      de costas e de perfil, altíssimos. Lá em baixo, pequeno, D. Sebastião aterrou de joelho
+      no chão de pedra negra espelhada, uma mão espalmada no chão, a outra a recuperar a
+      espada; ergue a cabeça para eles, desconfiado e ofegante. No chão refletem-se
+      constelações e linhas temporais.
+    textos:
+    - {tipo: fala, quem: obs1, texto: "Não é feitiçaria, D. Sebastião. É a preservação da História.", pos: topo-esq, cauda: [0.35, 0.45]}
+    - {tipo: fala, quem: obs2, texto: "Em Alcácer-Quibir, o teu tempo acabou. Mas o teu combate... acaba de começar.", pos: topo-dir, cauda: [0.65, 0.45]}
+
+- numero: 4
+  ato: 1
+  mundo: atemporal
+  layout: atemporal_circulo
+  quadros:
+  - id: q1
+    plano: plano geral de perfil
+    registo: simples
+    local: dominio
+    personagens: [sebastiao:observadores, observadores]
+    visual: >-
+      De perfil, em plano largo: D. Sebastião avança num passo largo e encosta a ponta da
+      espada a um palmo do pescoço do primeiro Observador, o braço esticado, o queixo erguido.
+      O Observador nem pestaneja, baixa só o olhar para a lâmina, com curiosidade quase
+      divertida. O segundo, mais atrás, continua com as mãos nas mangas.
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Quem sois vós? Devolvei-me à batalha. Os meus homens...", pos: topo-esq}
+    - {tipo: fala, quem: obs1, texto: "Os teus homens estão onde a História os deixou.", pos: topo-dir}
+  - id: q2
+    plano: quadro circular
+    registo: chave
+    local: arquivo
+    personagens: []
+    visual: >-
+      Fragmentos translúcidos da História a flutuar como vitrais de luz: as pirâmides, o
+      Coliseu, caravelas portuguesas no mar, uma catedral gótica, uma muralha da China,
+      ligados por linhas de luz prateada. Em baixo, pequena, a silhueta de D. Sebastião de
+      cabeça erguida a olhar para eles, para dar escala.
+    textos:
+    - {tipo: fala, quem: obs2, texto: "Somos os Observadores. Guardamos o curso do tempo. Registamos. Não mudamos.", pos: centro}
+  - id: q3
+    plano: plano aproximado horizontal
+    registo: simples
+    local: dominio
+    personagens: [sebastiao:observadores]
+    visual: >-
+      Plano apertado e horizontal: D. Sebastião, de perfil, baixa a espada só um pouco, os
+      olhos semicerrados, um canto da boca torcido, meio rosto em luz prateada. Desconfiança
+      e cálculo de um rei que negoceia.
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "E que quereis de um rei derrotado?", pos: centro-esq}
+    - {tipo: fala, quem: obs1, texto: "Que impeças outro rei de mudar o que não pode ser mudado.", pos: centro-dir}
+
+- numero: 5
+  ato: 1
+  mundo: sombrio
+  layout: obliquo_3
+  notas: "Flashback narrado pelos Observadores."
+  quadros:
+  - id: q1
+    plano: plano geral contrapicado
+    local: arquivo
+    personagens: [renegado]
+    visual: >-
+      Visto de baixo, no arquivo dos Observadores: uma figura sem rosto de manto rasgado
+      arranca com as duas mãos, num esticão, um fragmento de luz de entre os registos
+      flutuantes. Num anel à sua volta os registos perdem a cor; o contorno da figura falha.
+    textos:
+    - {tipo: legenda, estilo: observador, texto: "Um de nós quebrou o juramento."}
+  - id: q2
+    plano: plano médio, câmara atrás da mesa
+    local: alexandrov
+    personagens: [ivan:infiltracao, renegado]
+    visual: >-
+      Noite em Alexandrova Sloboda. Câmara do outro lado da mesa, por entre velas e mapas em
+      primeiro plano. Ivan curvado sobre os mapas, cotovelos na mesa, a vela a iluminá-lo de
+      baixo e a projetar uma sombra enorme na abóbada com ícones. Atrás dele, cortada pelo
+      limite do quadro, uma distorção do espaço com forma humana a inclinar-se ao seu ouvido.
+    textos:
+    - {tipo: legenda, estilo: observador, texto: "E entregou a um czar o segredo que guardávamos há quatrocentos anos."}
+  - id: q3
+    plano: pormenor em diagonal
+    registo: simples
+    local: alexandrov
+    personagens: [ivan:infiltracao]
+    visual: >-
+      Pormenor em diagonal: em cima, o olho de Ivan meio na sombra, com um brilho de fome; em
+      baixo, o dedo comprido com anel a cravar a unha numa marca vermelha sobre Roma, num mapa
+      antigo da Europa; Praga também marcada. Cera de vela derramada no papel.
+    textos:
+    - {tipo: fala, quem: renegado, texto: "Duas metades, Majestade. Uma em Praga. Outra em Roma.", pos: topo-dir}
+    - {tipo: fala, quem: ivan, texto: "Então Roma ajoelhará duas vezes.", pos: baixo-esq}
+
+- numero: 6
+  ato: 1
+  mundo: atemporal
+  layout: grelha_6_var
+  quadros:
+  - id: q1
+    plano: vitral de luz
+    local: arquivo
+    personagens: []
+    visual: "Um registo de luz em forma de vitral: São Jorge a cavalo a trespassar o dragão."
+    encenacao: "Saint George on a rearing horse, lance in a strong diagonal driving down into the dragon, cape flying; the dragon coiled below, jaws open. Seen slightly from below, monumental."
+    estilos:
+      azulejo: "A record of time: a single loose tile panel floating in the dark void, its edges irregular as if pulled out of a wall, a few border tiles missing."
+    textos:
+    - {tipo: legenda, estilo: observador, texto: "A Espada de São Jorge."}
+  - id: q2
+    plano: registo do passado
+    local: arquivo
+    personagens: [espada]
+    visual: >-
+      Registo do século XII: numa capela-forja românica, dois monges guerreiros separam uma
+      espada sobre uma bigorna, a lâmina de um lado e o punho do outro.
+    encenacao: "Low three-quarter camera beside the anvil: one warrior monk lifts the dark blade away to the left, the other cradles the hilt to the right; both turn their faces away from each other as if ashamed. Sparks, round Romanesque arches behind."
+    estilos:
+      azulejo: "Painted as an older, more worn panel than the rest, the glaze faded at the edges like a medieval memory."
+    textos:
+    - {tipo: legenda, estilo: observador, texto: "No século XII, foi partida em duas. Para que nenhum tirano a empunhasse inteira."}
+  - id: q3
+    plano: plano largo
+    local: praga_camara
+    personagens: [espada]
+    visual: >-
+      Registo translúcido: a Lâmina negra deitada sob uma laje de selos num altar românico,
+      numa cripta, com um brilho azul-gelo ténue nas gravações.
+    encenacao: "Wide, still, heavy: the stone altar low in the frame, the vault pressing down from above, the blade a thin dark line under the seals. Nobody in the scene."
+    estilos:
+      azulejo: "Around the blade the glaze is crazed in a fine web of cracks spreading over the neighbouring tiles like frost."
+    textos:
+    - {tipo: legenda, estilo: observador, texto: "A Lâmina: o gelo, a força, a ruína. Escondida sob uma catedral de Praga.", pos: baixo-esq}
+  - id: q4
+    plano: pormenor
+    registo: simples
+    local: vaticano_cofre
+    personagens: [espada]
+    visual: "Registo translúcido: o Punho dourado numa arca de ferro aberta, sobre veludo vermelho, num cofre de mármore."
+    encenacao: "Close detail from above: the open iron chest, the golden hilt resting on folded velvet, the wheel pommel with Saint George turned toward the reader."
+    estilos:
+      azulejo: "Only the hilt is painted in warm yellow-ochre glaze; everything else in blue on mostly white tiles."
+    textos:
+    - {tipo: legenda, estilo: observador, texto: "O Punho: a proteção, a alma. Guardado no Vaticano."}
+  - id: q5
+    plano: grande plano
+    registo: simples
+    local: dominio
+    personagens: [sebastiao:observadores]
+    visual: "O rosto de D. Sebastião iluminado pela luz azulada dos registos, fascinado."
+    encenacao: "Close-up slightly from below: Sebastião looks up, lips parted, fascinated but wary, one eyebrow raised, the light of the records on his face."
+    estilos:
+      azulejo: "Pale reflections of small square tiles float across his face."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "São Jorge... o santo do nosso grito de guerra."}
+  - id: q6
+    plano: plano médio
+    local: dominio
+    personagens: [observadores]
+    visual: "O segundo Observador, de manto mais escuro e linha de luz na testa, de frente, solene."
+    encenacao: "Frontal and symmetrical medium shot: the second Observer, darker robe, thin line of light on the forehead, looking straight at the reader, solemn, the faint trace of a tired smile; a small icon-like image of Saint George of Moscow floats beside him."
+    estilos:
+      azulejo: "Background of almost unpainted white tiles with dotted blue constellations."
+    textos:
+    - {tipo: fala, quem: obs2, texto: "E do brasão de Moscovo. Ivan julga que o santo lhe pertence."}
+
+- numero: 7
+  ato: 1
+  mundo: atemporal
+  layout: alto_esq_tres_dir
+  quadros:
+  - id: q1
+    plano: plano picado vertical
+    local: dominio
+    personagens: [observadores]
+    visual: >-
+      Vista de cima: no chão de obsidiana desenha-se um mapa da Europa em linhas de luz. Uma
+      mancha escura e desfocada desliza de Moscovo para oeste, rumo a Praga. Os dois
+      Observadores, pequenos, à beira do mapa.
+    encenacao: "Straight top-down view: the map fills the frame; the dark stain spreads from Moscow westward toward Prague; the two Observers small at the lower edge, seen from above."
+    estilos:
+      azulejo: "The floor is a huge azulejo map of Europe like old tile maps; the tiles under the stain are cracked and stained manganese purple-brown. No letters on the map."
+    textos:
+    - {tipo: fala, quem: obs1, texto: "Ivan saiu da narrativa. Viaja com poucos homens, disfarçado."}
+  - id: q2
+    plano: registo
+    local: estrada
+    personagens: [ivan:infiltracao, oprichniki:disfarce]
+    visual: >-
+      Registo translúcido: uma pequena coluna de cavaleiros encapuzados, com mantos de
+      mercador e peregrino, numa estrada lamacenta entre florestas escuras.
+    encenacao: "Low roadside camera through wet pine branches in the foreground: a small column of hooded riders disguised as merchants and pilgrims on a muddy road; the tall hunched leader at the front turns his head toward the viewer."
+    estilos:
+      azulejo: "A record of time: the scene is a loose tile panel with irregular edges floating in the void."
+    textos:
+    - {tipo: fala, quem: obs2, texto: "Enquanto tu caías em Marrocos, ele marchava para Praga."}
+  - id: q3
+    plano: plano médio
+    local: dominio
+    personagens: [sebastiao:observadores]
+    visual: "D. Sebastião, perturbado, de olhos postos no mapa de luz."
+    encenacao: "Over-the-shoulder from behind the map: Sebastião kneels at its edge, one gauntlet touching a cracked tile, jaw tight, troubled, realising something is wrong."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Porquê eu?"}
+  - id: q4
+    plano: plano médio
+    registo: simples
+    local: dominio
+    personagens: [observadores]
+    visual: "Os dois Observadores lado a lado, simétricos, de frente."
+    encenacao: "The two Observers side by side, frontal, perfectly still, robes to the floor; one looks at the reader, the other slightly away, as if they disagree in silence. Lots of empty space around them."
+    estilos:
+      azulejo: "Mostly blank white tiles, only fine line."
+    textos:
+    - {tipo: fala, quem: obs1, texto: "Porque tinhas de desaparecer em Alcácer-Quibir. Tirar-te de lá não muda nada."}
+    - {tipo: fala, quem: obs2, texto: "E porque nós não lutamos. Precisamos de um homem do mesmo século que ele."}
+
+- numero: 8
+  ato: 1
+  mundo: atemporal
+  layout: dialogo_7
+  quadros:
+  - id: q1
+    plano: plano médio
+    local: dominio
+    personagens: [sebastiao:observadores]
+    visual: "D. Sebastião de pé no anel de pedra; fios de luz prateada percorrem e reparam a sua armadura amolgada."
+    encenacao: "Low three-quarter angle: Sebastião alone in the stone ring, arms slightly lifted from his body, head turned down watching with suspicion as his dented armour is repaired. No other people."
+    estilos:
+      azulejo: "The cracked tiles that form his armour are being re-set: fine white lines of fresh mortar running along the joints across his armour."
+    textos:
+    - {tipo: fala, quem: obs1, texto: "A tua armadura resistirá ao frio. Não a tudo."}
+  - id: q2
+    plano: pormenor
+    registo: simples
+    local: dominio
+    personagens: [sebastiao:praga]
+    visual: "Pormenor da junta do cotovelo da armadura: finas linhas prateadas a brilhar onde antes havia amolgadelas."
+    encenacao: "Tight detail of the elbow joint of the plate armour, flexing; no face."
+    estilos:
+      azulejo: "A crack across the tiles repaired with a fine bright silver line, like a restored tile."
+    textos: []
+  - id: q3
+    plano: registo
+    local: praga_exterior
+    personagens: []
+    visual: "Registo translúcido da catedral de São Vito, inacabada, no alto do Castelo de Praga, à noite."
+    encenacao: "Seen from below at night: the unfinished Gothic cathedral of St Vitus at the top of Prague Castle, flying buttresses, a wooden crane on the scaffolding, stars."
+    estilos:
+      azulejo: "A record of time: a loose tile panel with irregular edges floating in darkness, a few tiles missing."
+    textos:
+    - {tipo: fala, quem: obs2, texto: "A Lâmina está sob a catedral do castelo. Ivan chega esta noite."}
+  - id: q4
+    plano: plano médio
+    local: dominio
+    personagens: [observadores]
+    visual: "O primeiro Observador, sereno, mãos nas mangas."
+    encenacao: "Three-quarter profile from slightly below: the first Observer, very tall, hands hidden in his sleeves, head tilted, serene, speaking calmly to someone off-panel."
+    estilos:
+      azulejo: "Background of white tiles with dotted constellations."
+    textos:
+    - {tipo: fala, quem: obs1, texto: "Não temos homens para te dar. Espera que ele se revele, e então—"}
+  - id: q5
+    plano: plano médio
+    local: dominio
+    personagens: [sebastiao:praga]
+    visual: "D. Sebastião vira as costas aos Observadores, a ajustar a manopla, queixo erguido, arrogante."
+    encenacao: "Sebastião in the foreground at shoulder height turns his back on the two tall robed Observers (small and soft behind him, no kings, no bishops), pulling on his gauntlet, chin raised, arrogant, already walking away."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Esperar? É um tirano mortal. A minha espada basta."}
+  - id: q6
+    plano: plano médio
+    local: dominio
+    personagens: [observadores]
+    visual: "Os dois Observadores trocam um olhar em silêncio."
+    encenacao: "Wide low camera: the two Observers in profile facing each other across the panel, exchanging a silent glance; a lot of empty space between them."
+    estilos:
+      azulejo: "Between them on the floor a single small loose tile lies face down."
+    textos: []
+  - id: q7
+    plano: grande plano
+    registo: simples
+    local: dominio
+    personagens: [observadores]
+    visual: "O rosto do segundo Observador, olhos prateados, impassível."
+    encenacao: "Extreme close-up of the second Observer's face, impassive, the smallest tension at the corner of the mouth."
+    estilos:
+      azulejo: "The eyes are left as unpainted white glaze so they read as silver."
+    textos:
+    - {tipo: fala, quem: obs2, texto: "Foi o que disseste em Marrocos."}
+
+- numero: 9
+  ato: 1
+  mundo: atemporal
+  layout: splash_inset
+  notas: "Gancho: ele parte sozinho."
+  quadros:
+  - id: q1
+    plano: página inteira
+    registo: chave
+    local: dominio
+    personagens: [sebastiao:praga]
+    visual: >-
+      De costas para o leitor, D. Sebastião caminha sozinho para uma fenda vertical de luz
+      aberta no vazio. Através da fenda vê-se Praga à noite: telhados, a ponte de pedra e o
+      castelo no alto. Ele é pequeno diante da fenda.
+    encenacao: "Seen from behind, small, Sebastião walks alone toward a tall vertical opening; through it Prague at night: rooftops, the stone bridge and the castle on the hill. He is tiny before the opening."
+    estilos:
+      azulejo: "The rift is a tall hole where the tiles have broken and fallen out of the baroque panel; through the hole, as if behind the wall, an older tile panel shows Prague. Fallen tile fragments at his feet."
+    textos: []
+  - id: q2
+    plano: grande plano
+    registo: simples
+    local: dominio
+    personagens: [observadores]
+    visual: "O rosto do primeiro Observador, a vê-lo partir, sereno e triste."
+    encenacao: "Close-up of the first Observer watching him leave, eyes lowered, serene and sad, a strand of hair across the face."
+    textos:
+    - {tipo: fala, quem: obs1, texto: "Que o tempo te seja leve, rei."}
+
+# ============================================================ ATO 2 — PRAGA
+- numero: 10
+  ato: 2
+  mundo: sombrio
+  layout: grande_topo_duas
+  quadros:
+  - id: q1
+    plano: plano geral de localização
+    registo: simples
+    local: praga_exterior
+    personagens: []
+    visual: >-
+      Praga à noite, vista do rio: o Castelo no alto, com o coro gótico inacabado de São Vito
+      e os arcobotantes negros contra o céu frio. A ponte de pedra sobre o Moldava. Neblina.
+    encenacao: "Establishing view from the river: the castle on the hill with the unfinished Gothic choir and black flying buttresses, the stone bridge over the Vltava, 16th-century Prague without modern lamps."
+    estilos:
+      azulejo: "Mist drawn as white glaze left empty."
+    textos:
+    - {tipo: local, texto: "Praga, Reino da Boémia. Outono de 1578."}
+  - id: q2
+    plano: plano médio
+    local: praga_exterior
+    personagens: [sebastiao:praga]
+    visual: "Numa viela estreita, uma névoa branca dissipa-se e dela sai D. Sebastião, hálito visível, mão no punho da espada."
+    encenacao: "In a narrow medieval alley, Sebastião steps out of the white mist mid-stride, breath visible, hand on his sword hilt, eyes scanning the alley warily."
+    estilos:
+      azulejo: "Where the mist was, the tiles are still blank unpainted white, as if the painter is only now painting him into this place."
+    textos:
+    - {tipo: sfx, texto: "hmmmm...", pos: topo-esq}
+  - id: q3
+    plano: contrapicado
+    local: praga_exterior
+    personagens: [sebastiao:praga]
+    visual: "D. Sebastião de costas, no meio da ponte de pedra, a olhar para o castelo iluminado no alto da colina."
+    encenacao: "Low angle from the bridge paving: Sebastião from behind in the middle of the stone bridge, cape moving in the wind, head tilted up toward the lit castle high on the hill. 1578: no statues on the bridge yet, no street lamps."
+    textos:
+    - {tipo: pensamento, quem: sebastiao, texto: "Ali."}
+
+- numero: 11
+  ato: 2
+  mundo: sombrio
+  layout: obliquo_3
+  notas: "Página silenciosa: a infiltração."
+  quadros:
+  - id: q1
+    plano: plano médio
+    local: praga_catedral
+    personagens: [monge]
+    visual: >-
+      À porta lateral da catedral, um velho monge guardião segura uma lanterna e espreita a
+      escuridão. Atrás dele, uma sombra com capuz pontiagudo ergue-se na parede.
+    encenacao: "At the side door of the cathedral, an old guardian monk raises a lantern and leans forward into the dark, uneasy; behind him on the wall rises the shadow of a figure with a pointed hood."
+    estilos:
+      azulejo: "The lantern light is white glaze left unpainted."
+    textos: []
+  - id: q2
+    plano: grande plano
+    registo: simples
+    local: praga_catedral
+    personagens: [oprichniki:mortais, monge]
+    visual: "Uma mão enluvada de negro tapa a boca do monge por trás; os olhos do monge arregalados. Sem sangue visível."
+    encenacao: "Close-up: a black-gloved hand clamps over the old monk's mouth from behind; his eyes wide; the lantern tilting out of his hand. No blood."
+    textos: []
+  - id: q3
+    plano: plano baixo
+    local: praga_catedral
+    personagens: [oprichniki:mortais]
+    visual: "A lanterna caída no chão de pedra, a rolar; botas negras de vários homens passam por cima da luz em silêncio."
+    encenacao: "Ground-level camera on the stone paving: the fallen lantern rolling; black boots of several men step over its light in silence, only legs, robe hems and curved sabre scabbards visible."
+    textos:
+    - {tipo: sfx, texto: "tlac", pos: baixo-dir}
+
+- numero: 12
+  ato: 2
+  mundo: sombrio
+  layout: vertical_3
+  quadros:
+  - id: q1
+    plano: plano geral vertical
+    local: praga_catedral
+    personagens: [ivan:infiltracao, oprichniki:mortais]
+    visual: "Sob as abóbadas altíssimas do coro gótico, uma fila de figuras encapuzadas minúsculas atravessa a nave."
+    encenacao: "Immense Gothic choir vaults seen from low fill most of the panel; a line of tiny hooded figures crosses the nave in single file, the tallest and hunched at the front with an iron staff."
+    textos: []
+  - id: q2
+    plano: picado vertical
+    local: praga_catacumbas
+    personagens: [oprichniki:mortais]
+    visual: "Uma escada em caracol de pedra húmida a descer para a escuridão, iluminada por uma única tocha."
+    encenacao: "Looking straight down a damp stone spiral staircase descending into darkness, lit by a single torch on the wall."
+    estilos:
+      azulejo: "Toward the bottom the tiles darken and some are missing, showing grey mortar, as if going down into a place outside the painting."
+    textos: []
+  - id: q3
+    plano: grande plano
+    registo: simples
+    local: praga_catacumbas
+    personagens: [ivan:infiltracao, renegado]
+    visual: "O rosto de Ivan iluminado de baixo pela tocha. Atrás dele, ténue, o ar dobra-se numa distorção sem rosto."
+    encenacao: "Close-up of Ivan lit from below by a torch, hooded, eyes narrowed, patient and hungry, turning his ear toward a voice behind him."
+    estilos:
+      azulejo: "Behind his shoulder a human-shaped patch where the tiles are blank white and cracked, as if someone faceless stands there."
+    textos:
+    - {tipo: fala, quem: renegado, texto: "Sem ruído, Majestade. Eles estão a olhar.", pos: topo-esq}
+    - {tipo: fala, quem: ivan, estilo: sussurro, texto: "Que olhem. Mais fundo.", pos: baixo-dir}
+
+- numero: 13
+  ato: 2
+  mundo: sombrio
+  layout: alto_esq_tres_dir
+  quadros:
+  - id: q1
+    plano: plano vertical
+    local: praga_catacumbas
+    personagens: [sebastiao:praga]
+    visual: "D. Sebastião desce sozinho a escada em caracol, espada desembainhada, as linhas prateadas da armadura a brilhar fracamente."
+    encenacao: "Seen from below the spiral staircase: Sebastião descends alone, sword drawn and held low, one hand on the wet wall, leaning forward cautiously."
+    textos: []
+  - id: q2
+    plano: plano médio
+    registo: simples
+    local: praga_catacumbas
+    personagens: [monge]
+    visual: "Nos nichos das catacumbas, entre ossadas antigas, corpos frescos de monges guardiões. Uma tocha caída."
+    encenacao: "Catacomb niches with old skulls and bones; below them the bodies of guardian monks lying still, faces turned away; a fallen torch. Restrained, no gore."
+    estilos:
+      azulejo: "Drawn with sparse lines, most tiles left white."
+    textos: []
+  - id: q3
+    plano: plano médio
+    local: praga_catacumbas
+    personagens: [sebastiao:praga, monge]
+    visual: "D. Sebastião ajoelhado, a fechar os olhos de um monge morto com a mão enluvada. Rosto duro."
+    encenacao: "Side view at kneeling height: Sebastião on one knee beside a dead old monk, closing his eyes with his gloved hand; his face hard, jaw set, a flicker of anger."
+    textos:
+    - {tipo: fala, quem: sebastiao, estilo: sussurro, texto: "Monges desarmados. Cobardes."}
+  - id: q4
+    plano: plano largo
+    local: praga_catacumbas
+    personagens: [sebastiao:praga]
+    visual: "D. Sebastião encostado à parede de um corredor; ao fundo, luz de tochas e sombras alongadas de vários homens."
+    encenacao: "Long catacomb corridor: Sebastião pressed with his back against the wall in the foreground, sword upright against his chest, counting under his breath; far down the corridor torchlight and the long stretched shadows of several hooded men and one much taller man."
+    textos:
+    - {tipo: pensamento, quem: sebastiao, texto: "Seis... sete. E um homem alto."}
+
+- numero: 14
+  ato: 2
+  mundo: sombrio
+  layout: grande_topo_duas
+  quadros:
+  - id: q1
+    plano: plano geral
+    local: praga_camara
+    personagens: [ivan:infiltracao, oprichniki:mortais, espada]
+    visual: >-
+      A câmara circular românica. Ao centro, o altar de pedra com a laje de selos. Ivan de pé
+      diante dele, os Oprichniki em semicírculo com tochas. Nas paredes, São Jorge e o dragão
+      esculpidos. Ivan pousa a mão na laje.
+    encenacao: "Wide shot of the circular Romanesque chamber underground: stone altar with a slab of seals in the centre; Ivan stands before it and lays his hand on the slab; oprichniki in a semicircle with torches; a carved Saint George and the dragon on the wall."
+    estilos:
+      azulejo: "Under Ivan's hand the glaze starts to craze with fine frost-like cracks."
+    textos:
+    - {tipo: fala, quem: ivan, texto: "Quatrocentos anos debaixo da pedra. Como um morto à espera.", pos: topo-dir}
+  - id: q2
+    plano: contraluz
+    registo: simples
+    local: praga_camara
+    personagens: [sebastiao:praga]
+    visual: "D. Sebastião à entrada da câmara, em silhueta contra a luz das tochas do corredor, espada em guarda."
+    encenacao: "Backlit: Sebastião in the chamber doorway, a solid dark silhouette against torchlight, sword raised in guard, cape edge and ruff readable, feet planted, shouting a challenge."
+    textos:
+    - {tipo: fala, quem: sebastiao, estilo: grito, texto: "Ivan da Moscóvia!"}
+  - id: q3
+    plano: plano médio
+    local: praga_camara
+    personagens: [oprichniki:mortais]
+    visual: "Os Oprichniki viram-se ao mesmo tempo, sabres a sair das bainhas, olhos frios por cima das máscaras de focinho de cão."
+    encenacao: "Three hooded oprichniki turn at the same moment toward the viewer, curved sabres sliding out of their scabbards, cold eyes above iron dog-muzzle masks, torches behind."
+    textos:
+    - {tipo: sfx, texto: "SHHING", pos: topo-dir}
+
+- numero: 15
+  ato: 2
+  mundo: sombrio
+  layout: dialogo_7
+  quadros:
+  - id: q1
+    plano: plano médio
+    local: praga_camara
+    personagens: [ivan:infiltracao]
+    visual: "Ivan vira-se devagar, sem pressa, a examinar o intruso. Rosto frio."
+    encenacao: "Ivan turns slowly over his shoulder, unhurried, one hand still resting on the altar slab, examining the intruder with cold amused contempt. Underground chamber."
+    textos:
+    - {tipo: fala, quem: ivan, texto: "Um rei de Portugal. Os teus morreram em Marrocos. Tu também."}
+  - id: q2
+    plano: plano médio
+    local: praga_camara
+    personagens: [sebastiao:praga]
+    visual: "D. Sebastião avança um passo, espada apontada."
+    encenacao: "Camera low at the sword tip: Sebastião steps forward, weight on the front foot, sword pointed straight at the viewer in foreshortening, other hand open for balance, eyes fierce. Underground chamber."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Afasta-te desse altar."}
+  - id: q3
+    plano: plano médio
+    local: praga_camara
+    personagens: [ivan:infiltracao]
+    visual: "Ivan sorri sem que os olhos sorriam."
+    encenacao: "Slightly from below: Ivan smiles with his mouth but not his eyes, head tilted, one hand stroking his long beard, the iron staff in the other. Underground chamber, torchlight."
+    textos:
+    - {tipo: fala, quem: ivan, texto: "O Ocidente manda-me um rapaz. Sozinho."}
+  - id: q4
+    plano: grande plano
+    registo: simples
+    local: praga_camara
+    personagens: [sebastiao:praga]
+    visual: "Grande plano de D. Sebastião, queixo erguido, arrogante."
+    encenacao: "Close-up: Sebastião, chin raised, looking down his nose, arrogant and fearless, a bead of sweat on his temple betraying tension."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Basto eu."}
+  - id: q5
+    plano: plano médio
+    local: praga_camara
+    personagens: [ivan:infiltracao, oprichniki:mortais]
+    visual: "Ivan ergue a mão aberta para travar os Oprichniki que avançavam."
+    encenacao: "Ivan raises one open hand sideways without looking, and the oprichniki advancing behind him freeze mid-step, sabres half raised; his eyes stay fixed forward on his prey. Underground chamber."
+    textos:
+    - {tipo: fala, quem: ivan, texto: "Ninguém lhe toca. Quero ver um rei morrer duas vezes."}
+  - id: q6
+    plano: pormenor
+    registo: simples
+    local: praga_camara
+    personagens: [ivan:infiltracao]
+    visual: "A mão de Ivan desembainha um sabre longo; na outra mão, o bastão de ferro de ponta aguçada."
+    encenacao: "Detail: Ivan's ringed old hand draws a long curved sabre; the other hand grips the iron staff with its sharp tip. No face."
+    textos: []
+  - id: q7
+    plano: plano médio largo
+    local: praga_camara
+    personagens: [sebastiao:praga, ivan:infiltracao]
+    visual: "Os dois frente a frente em guarda, Sebastião à esquerda, Ivan à direita, os Oprichniki em círculo à volta."
+    encenacao: "Overhead three-quarter view: Sebastião on the left and Ivan on the right face each other on guard in the circular chamber, a ring of oprichniki with torches around them."
+    estilos:
+      azulejo: "On the floor between them a line of cracked tiles splits the chamber in two halves."
+    textos: []
+
+- numero: 16
+  ato: 2
+  mundo: sombrio
+  layout: acao_5
+  quadros:
+  - id: q1
+    plano: plano largo
+    local: praga_camara
+    personagens: [sebastiao:praga, ivan:infiltracao]
+    visual: "Choque de lâminas: a espada de Sebastião contra o sabre de Ivan, faíscas, Sebastião a avançar da esquerda."
+    encenacao: "Wide shot inside the torchlit underground chamber: Sebastião lunges in from the left and his sword clashes against Ivan's curved sabre, strong diagonal, cape and robes swinging, ring of oprichniki watching."
+    estilos:
+      azulejo: "At the impact point a tile is cracked through."
+    textos:
+    - {tipo: sfx, texto: "KLANG!", pos: topo-centro}
+  - id: q2
+    plano: plano médio
+    local: praga_camara
+    personagens: [sebastiao:praga]
+    visual: "Sebastião numa estocada rápida, corpo esticado, técnica de cavaleiro."
+    encenacao: "Side view at hip height inside the underground chamber: Sebastião in a fast, fully extended lunge, back leg straight, sword arm long, free hand back for balance, precise trained technique."
+    textos: []
+  - id: q3
+    plano: plano médio
+    local: praga_camara
+    personagens: [ivan:infiltracao]
+    visual: "Ivan apara com o bastão de ferro, mais lento, a recuar, a respiração pesada."
+    encenacao: "Over the attacker's shoulder: Ivan parries with his iron staff held crosswise, stepping back, heavier and slower, mouth open breathing hard. Underground chamber."
+    textos: []
+  - id: q4
+    plano: plano médio
+    local: praga_camara
+    personagens: [sebastiao:praga, ivan:infiltracao]
+    visual: "Sebastião empurra Ivan com o ombro; Ivan cambaleia para trás."
+    encenacao: "Low dynamic angle: Sebastião rams his armoured shoulder into Ivan's chest; Ivan staggers backward, arms flung out, hood falling back. Underground chamber."
+    textos:
+    - {tipo: sfx, texto: "UMPF", pos: topo-dir}
+  - id: q5
+    plano: grande plano
+    registo: simples
+    local: praga_camara
+    personagens: [ivan:infiltracao, sebastiao:praga]
+    visual: "Um corte fino na face de Ivan, uma linha de sangue. Ao lado, o sorriso arrogante de Sebastião."
+    encenacao: "Split composition: on the left, Ivan's old face with a thin cut across his cheek and one line of blood; on the right, Sebastião's arrogant half-smile."
+    estilos:
+      azulejo: "The two halves meet exactly on a tile joint."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "És lento, czar."}
+
+- numero: 17
+  ato: 2
+  mundo: sombrio
+  layout: obliquo_4
+  quadros:
+  - id: q1
+    plano: plano largo
+    local: praga_camara
+    personagens: [sebastiao:praga, ivan:infiltracao]
+    visual: "Sebastião domina o duelo, golpe após golpe; Ivan recua para junto da parede esculpida."
+    encenacao: "Wide shot of the underground chamber: Sebastião dominates the duel, blow after blow (motion of his sword arm), while Ivan retreats against the wall carved with Saint George."
+    textos: []
+  - id: q2
+    plano: grande plano
+    registo: simples
+    local: praga_camara
+    personagens: [ivan:infiltracao]
+    visual: "Os olhos de Ivan desviam-se, calculistas, para o altar."
+    encenacao: "Extreme close-up of Ivan's eyes under the hood glancing sideways, calculating, toward the altar."
+    textos: []
+  - id: q3
+    plano: plano médio
+    local: praga_camara
+    personagens: [sebastiao:praga, ivan:infiltracao]
+    visual: "A ponta da espada de Sebastião encostada à garganta de Ivan, contra a parede."
+    encenacao: "From the side at sword height: Sebastião pins Ivan against the carved wall, sword tip pressed to his throat, leaning in, victorious; Ivan's head tilted back but strangely calm."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Acabou. Ajoelha."}
+  - id: q4
+    plano: grande plano
+    registo: simples
+    local: praga_camara
+    personagens: [ivan:infiltracao]
+    visual: "Ivan esboça um sorriso pequeno, frio, e faz um aceno quase invisível com a cabeça para alguém fora do quadro."
+    encenacao: "Close-up of Ivan with the sword blade at his throat giving a small cold smile and an almost invisible nod toward someone off-panel."
+    textos:
+    - {tipo: fala, quem: ivan, estilo: sussurro, texto: "Ajoelho."}
+
+- numero: 18
+  ato: 2
+  mundo: sombrio
+  layout: grelha_6_var
+  notas: "O golpe sujo: um Oprichnik sacrifica-se."
+  quadros:
+  - id: q1
+    plano: plano médio
+    local: praga_camara
+    personagens: [oprichniki:mortais]
+    visual: "Um Oprichnik larga o sabre e lança-se de braços abertos."
+    encenacao: "Low angle: an oprichnik drops his sabre, which falls in the foreground, and hurls himself forward with arms flung wide, fanatical."
+    textos: []
+  - id: q2
+    plano: plano largo
+    local: praga_camara
+    personagens: [sebastiao:praga, oprichniki:mortais, ivan:infiltracao]
+    visual: >-
+      O Oprichnik atira-se contra a espada de Sebastião e fica trespassado, agarrando a lâmina
+      com as mãos para a prender. Ivan escapa por baixo, a rolar para o lado.
+    encenacao: "Wide shot: the oprichnik throws himself onto Sebastião's sword, run through, gripping the blade with both hands to trap it; behind them Ivan rolls away low along the floor, escaping. Restrained, a dark stain, no gore."
+    textos: []
+  - id: q3
+    plano: grande plano
+    registo: simples
+    local: praga_camara
+    personagens: [sebastiao:praga]
+    visual: "O rosto de Sebastião em choque, salpicado de sangue."
+    encenacao: "Close-up of Sebastião in shock, eyes wide, mouth open shouting, a few droplets of blood on his cheek."
+    estilos:
+      azulejo: "The blood droplets painted in manganese purple."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Mandaste-o morrer...!"}
+  - id: q4
+    plano: plano baixo
+    local: praga_camara
+    personagens: [ivan:infiltracao]
+    visual: "Ivan arrasta-se no chão em direção ao altar."
+    encenacao: "Floor-level camera: Ivan drags himself across the stone floor toward the altar, clawing hand stretched forward, robe twisted, face desperate and greedy."
+    textos: []
+  - id: q5
+    plano: plano médio
+    local: praga_camara
+    personagens: [ivan:infiltracao]
+    visual: "Ivan empurra a laje de selos com o ombro; a pedra desliza."
+    encenacao: "Ivan shoves the heavy stone slab with his shoulder, teeth gritted, feet braced; the slab slides off the altar."
+    estilos:
+      azulejo: "The tiles along the slab's edge crack and drop out."
+    textos:
+    - {tipo: sfx, texto: "GRRRK", pos: topo-esq}
+  - id: q6
+    plano: plano médio
+    local: praga_camara
+    personagens: [sebastiao:praga]
+    visual: "Sebastião liberta a espada do corpo e corre, desesperado."
+    encenacao: "Sebastião wrenches his sword free from the fallen body with one foot on it, already turning to run, face desperate, cape whipping."
+    textos:
+    - {tipo: fala, quem: sebastiao, estilo: grito, texto: "NÃO!"}
+
+- numero: 19
+  ato: 2
+  mundo: sombrio
+  layout: tres_h
+  notas: "Gancho: o toque."
+  quadros:
+  - id: q1
+    plano: plano médio
+    local: praga_camara
+    personagens: [ivan:infiltracao, espada]
+    visual: "A mão aberta de Ivan suspensa sobre a Lâmina negra revelada sob a laje; uma geada fina começa a formar-se no ar."
+    encenacao: "Ivan's open old hand hovers over the black Blade revealed in the open altar; fine frost begins to form in the air."
+    estilos:
+      azulejo: "Around the blade the glaze crazes into a frost-like web of cracks spreading across the neighbouring tiles."
+    textos: []
+  - id: q2
+    plano: plano largo
+    local: praga_camara
+    personagens: [sebastiao:praga]
+    visual: "Sebastião em pleno salto, espada estendida, a meio caminho do altar."
+    encenacao: "Wide side view in the underground chamber: Sebastião in full leap through the air, sword stretched forward, halfway to the altar, cape trailing, desperate."
+    textos: []
+  - id: q3
+    plano: grande plano extremo
+    registo: simples
+    local: praga_camara
+    personagens: [espada]
+    visual: "Os dedos de Ivan tocam o aço negro da Lâmina. Uma única gravação acende-se em azul-gelo."
+    encenacao: "Extreme close-up: old fingers touch the black steel of the blade; one single engraving lights up."
+    estilos:
+      azulejo: "The engraving is bright unpainted white glaze, and a thin crack runs from it into the next tile."
+    textos:
+    - {tipo: sfx, texto: "tic", pos: centro-dir}
+
+- numero: 20
+  ato: 2
+  mundo: sombrio
+  layout: splash
+  sangria: true
+  notas: "Splash 2 de 5: a Lâmina desperta."
+  quadros:
+  - id: q1
+    plano: página inteira
+    local: praga_gelo
+    personagens: [ivan:lamina, sebastiao:praga, oprichniki:gelo]
+    visual: >-
+      O despertar da Lâmina. Uma explosão de gelo e sombra a partir do altar: espinhos de geada
+      sobem pelas paredes, as tochas apagam-se, sombras vivas rodopiam. Ivan ergue-se em
+      contrapicado com a Lâmina na mão, olhos acesos em azul-gelo. D. Sebastião é projetado
+      para trás pela onda de choque, pequeno no canto do quadro.
+    encenacao: "The awakening of the Blade: Ivan rises in a low-angle shot in the centre holding the Blade, eyes lit; an explosion of frost and shadow from the altar; frost spikes climb the walls; torches die; Sebastião is thrown backward, small in a corner."
+    estilos:
+      azulejo: "The whole panel breaks apart: tiles burst off the wall around the blast, flying fragments, bare grey mortar and darkness behind; crazing spreads like frost over every remaining tile. Composition of the Adamastor panels: Ivan huge, the storm of shadow around him."
+    textos:
+    - {tipo: sfx, texto: "KRRRSSSHHHH", pos: topo-esq}
+
+- numero: 21
+  ato: 2
+  mundo: sombrio
+  layout: obliquo_3
+  quadros:
+  - id: q1
+    plano: plano médio
+    local: praga_gelo
+    personagens: [sebastiao:derrota]
+    visual: "Sebastião esmagado contra a parede esculpida, geada a cobrir a armadura, a espada caída longe."
+    encenacao: "Sebastião slammed against the carved wall, slumping, frost covering his armour, his sword fallen far away in the foreground."
+    estilos:
+      azulejo: "The tiles behind him are cracked by the impact."
+    textos:
+    - {tipo: sfx, texto: "KRAK", pos: topo-dir}
+  - id: q2
+    plano: grande plano
+    registo: simples
+    local: praga_gelo
+    personagens: [oprichniki:gelo]
+    visual: "Os olhos dos Oprichniki acendem-se em azul-gelo por trás das máscaras de ferro; hálito gelado."
+    encenacao: "Close-up of oprichniki eyes lighting up behind iron masks, icy breath."
+    estilos:
+      azulejo: "The eyes are bright unpainted white glaze."
+    textos: []
+  - id: q3
+    plano: contrapicado
+    local: praga_gelo
+    personagens: [ivan:lamina]
+    visual: "Ivan em contrapicado, enorme, a Lâmina presa pelo espigão embrulhado em couro, geada a subir-lhe pelos dedos."
+    encenacao: "Extreme low angle: Ivan huge, holding the Blade by its leather-wrapped tang, frost climbing up his fingers, face lifted in triumph."
+    textos:
+    - {tipo: fala, quem: ivan, estilo: gelo, texto: "Era isto. Era isto que o santo me guardava."}
+
+- numero: 22
+  ato: 2
+  mundo: sombrio
+  layout: grande_topo_duas
+  quadros:
+  - id: q1
+    plano: picado
+    local: praga_gelo
+    personagens: [sebastiao:derrota]
+    visual: "Visto de cima, pequeno no chão gelado: Sebastião caído, sangue escuro, olhos perdidos."
+    encenacao: "Seen from directly above: Sebastião small on the frozen floor, fallen, dark blood, eyes lost, one hand reaching weakly."
+    textos:
+    - {tipo: pensamento, quem: sebastiao, texto: "Não consigo... mexer..."}
+  - id: q2
+    plano: contrapicado
+    registo: simples
+    local: praga_gelo
+    personagens: [ivan:lamina]
+    visual: "Ivan ergue a Lâmina sobre a cabeça para o golpe final."
+    encenacao: "Low angle: Ivan raises the Blade over his head for the final blow, face cadaverous, robe swinging."
+    textos:
+    - {tipo: fala, quem: ivan, estilo: gelo, texto: "Volta para os teus mortos."}
+  - id: q3
+    plano: plano médio
+    local: praga_gelo
+    personagens: [ivan:lamina]
+    visual: "A Lâmina bate na pedra vazia, estilhaçando gelo. No sítio do rei, só um resto de névoa branca a dissipar-se."
+    encenacao: "The Blade strikes the empty stone, shattering ice; where the king lay, only a wisp of white mist dissolving."
+    estilos:
+      azulejo: "Where the king was, the tiles are blank white, as if he was painted out of the panel."
+    textos:
+    - {tipo: sfx, texto: "HUMMMM—", pos: topo-dir}
+
+- numero: 23
+  ato: 2
+  mundo: sombrio
+  layout: splash_inset
+  notas: "Gancho: Agora, Roma."
+  quadros:
+  - id: q1
+    plano: plano geral
+    local: praga_gelo
+    personagens: [ivan:lamina, oprichniki:gelo, renegado]
+    visual: >-
+      Ivan de pé, sozinho no centro da câmara gelada, os Oprichniki ajoelhados à sua volta. Numa
+      placa de gelo espelhada na parede reflete-se a distorção sem rosto do Renegado.
+    encenacao: "Wide shot: Ivan standing alone in the centre of the frozen chamber, oprichniki kneeling around him; in a mirrored sheet of ice on the wall, a faceless reflection."
+    estilos:
+      azulejo: "The Renegade's reflection is a silhouette of missing tiles in the ice wall."
+    textos:
+    - {tipo: fala, quem: renegado, texto: "Levaram-no. Há-de voltar.", pos: topo-esq}
+    - {tipo: fala, quem: ivan, estilo: gelo, texto: "Que volte. Agora, Roma.", pos: topo-dir}
+  - id: q2
+    plano: plano geral
+    local: praga_exterior
+    personagens: []
+    visual: "Praga ao amanhecer, a catedral e os telhados cobertos de uma geada espessa fora de época."
+    encenacao: "Prague at dawn from a height: cathedral and rooftops covered in thick out-of-season frost."
+    estilos:
+      azulejo: "Frost shown as crazing over all the tiles of the city."
+    textos:
+    - {tipo: legenda, texto: "Nessa noite, Praga gelou fora de tempo. Os cronistas falariam de um inverno precoce."}
+
+# ============================================================ ATO 3
+- numero: 24
+  ato: 3
+  mundo: atemporal
+  layout: splash_inset
+  quadros:
+  - id: q1
+    plano: plano geral
+    local: cura
+    personagens: [sebastiao:recuperacao, observadores]
+    visual: "D. Sebastião inconsciente numa laje de pedra pálida, envolto em fios de luz prateada. Os dois Observadores velam-no, de pé."
+    encenacao: "Wide, calm, symmetrical: Sebastião unconscious on a pale stone slab, wrapped in fine threads of silver light; the two Observers stand watch at head and foot, heads bowed."
+    estilos:
+      azulejo: "The slab and Sebastião are fully painted; the Observers and the space around are almost blank white tiles with fine line, as if he is the only painted thing in their realm."
+    textos:
+    - {tipo: legenda, estilo: observador, texto: "O corpo cura depressa. O orgulho demora mais."}
+  - id: q2
+    plano: pormenor
+    registo: simples
+    local: cura
+    personagens: [sebastiao:recuperacao]
+    visual: "A mão de Sebastião, ligada, a mexer os dedos pela primeira vez."
+    encenacao: "Detail: Sebastião's bandaged hand moving its fingers for the first time."
+    textos: []
+
+- numero: 25
+  ato: 3
+  mundo: atemporal
+  layout: dialogo_7
+  quadros:
+  - id: q1
+    plano: grande plano
+    registo: simples
+    local: cura
+    personagens: [sebastiao:recuperacao]
+    visual: "Os olhos de Sebastião a abrir."
+    encenacao: "Extreme close-up: Sebastião's eyes opening, unfocused."
+    textos: []
+  - id: q2
+    plano: plano médio
+    local: cura
+    personagens: [sebastiao:recuperacao]
+    visual: "Sebastião senta-se na laje com dor, mão no peito ligado."
+    encenacao: "Sebastião sits up on the slab with pain, one hand on his bandaged chest, the other gripping the slab's edge, face angry at himself."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Ele tocou-lhe. Eu tinha-o."}
+  - id: q3
+    plano: plano médio
+    local: cura
+    personagens: [observadores]
+    visual: "O primeiro Observador, sereno."
+    encenacao: "The first Observer, serene, standing at a distance, hands in sleeves, looking down at him without judgement."
+    textos:
+    - {tipo: fala, quem: obs1, texto: "Tinha-lo. E perdeste-o."}
+  - id: q4
+    plano: plano médio
+    local: cura
+    personagens: [sebastiao:recuperacao]
+    visual: "Sebastião de cabeça baixa, em silêncio."
+    encenacao: "Sebastião head bowed in silence, elbows on knees, seen from slightly above and behind."
+    textos: []
+  - id: q5
+    plano: grande plano
+    registo: simples
+    local: cura
+    personagens: [sebastiao:recuperacao]
+    visual: "Sebastião a olhar para as próprias mãos."
+    encenacao: "Close-up: Sebastião looking down at his own open hands, remembering."
+    estilos:
+      azulejo: "Faintly, in the palms, a tiny broken tile scene of the battlefield of Alcácer-Quibir."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Em Marrocos disseram-me para esperar. Não esperei."}
+  - id: q6
+    plano: plano médio
+    local: cura
+    personagens: [observadores]
+    visual: "O segundo Observador."
+    encenacao: "The second Observer, lit line on his forehead, quiet, firm, half turned away."
+    textos:
+    - {tipo: fala, quem: obs2, texto: "Em Praga também te pedimos."}
+  - id: q7
+    plano: plano largo
+    local: cura
+    personagens: [sebastiao:recuperacao, observadores]
+    visual: "Sebastião sozinho na laje, pequeno no quadro; os Observadores em silêncio ao fundo."
+    encenacao: "Wide shot: Sebastião small and alone on the slab in the vast pale space; the Observers silent far in the background."
+    estilos:
+      azulejo: "Huge empty white tile wall around him."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Quantos morreram por eu não ouvir?"}
+
+- numero: 26
+  ato: 3
+  mundo: atemporal
+  layout: atemporal_circulo
+  quadros:
+  - id: q1
+    plano: plano geral
+    local: dominio
+    personagens: [observadores]
+    visual: "O mapa de luz da Europa no chão de obsidiana; uma zona apagada, um buraco escuro sem linhas, desloca-se para sul."
+    encenacao: "Wide high angle: the tile map of Europe on the floor; a dark hole with no lines moves south; the Observers at the edge."
+    estilos:
+      azulejo: "The hole is a patch of missing tiles showing grey mortar, travelling across the map."
+    textos:
+    - {tipo: fala, quem: obs1, texto: "Perdemos-lhe o rasto. Alguém o esconde de nós."}
+  - id: q2
+    plano: quadro circular
+    registo: chave
+    local: dominio
+    personagens: []
+    visual: "Pormenor do mapa: um ponto gelado azul em Praga e linhas ténues que descem para Roma."
+    encenacao: "Circular detail of the map: an icy point at Prague and faint lines descending toward Rome."
+    estilos:
+      azulejo: "A circular baroque medallion of the map, with a frost crack radiating from Prague. No letters."
+    textos:
+    - {tipo: fala, quem: obs2, texto: "Sabemos para onde vai: o Punho está em Roma. Não sabemos onde está.", pos: centro}
+  - id: q3
+    plano: plano médio largo
+    registo: simples
+    local: dominio
+    personagens: [sebastiao:recuperacao]
+    visual: "Sebastião de túnica branca, de pé à beira do mapa, pensativo."
+    encenacao: "Sebastião in a white tunic, standing at the edge of the map, arms crossed, thinking, looking toward Rome."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Então esperamos onde ele tem de chegar."}
+
+- numero: 27
+  ato: 3
+  mundo: sombrio
+  layout: quatro_tiras
+  notas: "Página silenciosa: a rota de Ivan. Terror sem palavras."
+  quadros:
+  - id: q1
+    plano: plano geral largo
+    local: aldeia
+    personagens: []
+    visual: "Uma aldeia de madeira e colmo coberta de neve espessa fora de época. Nenhuma pessoa à vista."
+    encenacao: "Wide establishing view: a wooden thatched Bavarian village under thick out-of-season snow, no people, smoke from no chimney."
+    textos:
+    - {tipo: local, texto: "Algures na Baviera."}
+  - id: q2
+    plano: plano largo
+    registo: simples
+    local: aldeia
+    personagens: []
+    visual: "Uma fila de portas marcadas com cruzes de peste pintadas a cal."
+    encenacao: "A row of doors marked with plague crosses painted in lime."
+    estilos:
+      azulejo: "Drawn as a row of single 'figura avulsa' tiles, each tile with one small door and its cross, separated by white tiles."
+    textos: []
+  - id: q3
+    plano: plano largo
+    local: aldeia
+    personagens: []
+    visual: "Uma carroça com corpos amortalhados em lençóis, um cão a uivar ao lado."
+    encenacao: "A cart with shrouded bodies in sheets, a dog howling beside it, the snowy road leading away."
+    textos: []
+  - id: q4
+    plano: plano médio largo
+    local: aldeia
+    personagens: [povo]
+    visual: "Uma camponesa de olhos vazios, parada na neve; uma criança puxa-lhe a manga."
+    encenacao: "A peasant woman with empty eyes standing still in the snow; a small child tugs at her sleeve, looking up at her."
+    estilos:
+      azulejo: "Her face has the glaze worn away, as if her memory was scraped off."
+    textos:
+    - {tipo: legenda, texto: "Os registos falarão de peste.", pos: baixo-dir}
+
+- numero: 28
+  ato: 3
+  mundo: sombrio
+  layout: obliquo_3
+  quadros:
+  - id: q1
+    plano: plano médio
+    local: aldeia
+    personagens: [oprichniki:gelo]
+    visual: "À noite, um guarda de aldeia com uma lanterna vê, entre as árvores, olhos azuis acesos por trás de máscaras de ferro."
+    encenacao: "At night, a village watchman with a lantern stops between trees and sees glowing eyes behind iron masks in the dark."
+    estilos:
+      azulejo: "The eyes are dots of unpainted white glaze."
+    textos: []
+  - id: q2
+    plano: sombra
+    registo: simples
+    local: aldeia
+    personagens: [oprichniki:gelo]
+    visual: "Na parede de uma casa, a sombra de um Oprichnik sobre a sombra do guarda. A lanterna apaga-se. Sem sangue."
+    encenacao: "On a house wall, the shadow of an oprichnik falls over the shadow of the watchman; the lantern goes out. No blood."
+    textos: []
+  - id: q3
+    plano: grande plano
+    registo: simples
+    local: aldeia
+    personagens: [renegado, povo]
+    visual: "A distorção sem rosto do Renegado inclina-se sobre um camponês; os olhos do camponês ficam vazios."
+    encenacao: "Close-up: a faceless distortion leans over a peasant; the peasant's eyes go empty."
+    estilos:
+      azulejo: "The Renegade is a silhouette of missing and misaligned tiles; the peasant's eyes are tiles scraped blank."
+    textos:
+    - {tipo: fala, quem: renegado, texto: "Não viste nada. Nunca viste."}
+
+- numero: 29
+  ato: 3
+  mundo: sombrio
+  layout: duas_h_grande_baixo
+  quadros:
+  - id: q1
+    plano: grande plano
+    registo: simples
+    local: alpes
+    personagens: [ivan:lamina, renegado]
+    visual: "O rosto de Ivan na tempestade de neve, barba gelada, face mais encovada e cadavérica, olhos azul-gelo."
+    encenacao: "Close-up of Ivan in the snowstorm, frozen beard, face more sunken and cadaverous, eyes cold and lit, leaning forward impatiently."
+    textos:
+    - {tipo: fala, quem: ivan, estilo: gelo, texto: "Mais depressa."}
+    - {tipo: fala, quem: renegado, texto: "Devagar, Majestade. Um passo grande demais e eles veem-nos."}
+  - id: q2
+    plano: plano geral muito largo
+    local: alpes
+    personagens: [ivan:lamina, oprichniki:gelo]
+    visual: >-
+      Um desfiladeiro alpino na tempestade. Minúscula, uma fila de cavaleiros encapuzados. À
+      frente deles, o gelo abre-se sozinho como um caminho. À volta da coluna, o ar treme numa
+      bolha de distorção.
+    encenacao: "Very wide alpine pass in the storm: tiny, a line of hooded riders; ahead of them the ice opens by itself like a path; around the column the air trembles in a bubble of distortion."
+    estilos:
+      azulejo: "The bubble around the column is a ring of misaligned tiles slightly out of the grid."
+    textos:
+    - {tipo: legenda, texto: "Os Alpes não detiveram ninguém nesse inverno.", pos: baixo-esq}
+
+- numero: 30
+  ato: 3
+  mundo: atemporal
+  layout: grelha_6_var
+  quadros:
+  - id: q1
+    plano: registo do passado
+    local: arquivo
+    personagens: [sebastiao:alcacer]
+    visual: "Registo translúcido em tons quentes: um conselho de nobres portugueses a suplicar ao jovem rei numa sala de Lisboa."
+    encenacao: "A council of Portuguese noblemen pleading with the young king in a Lisbon hall, one old noble on his knees, hands joined."
+    estilos:
+      azulejo: "A record of the past: a loose tile panel with irregular edges, warmer, with a touch of yellow ochre."
+    textos:
+    - {tipo: legenda, texto: "\"Espere, Senhor. Os mouros são muitos.\""}
+  - id: q2
+    plano: registo do passado
+    local: arquivo
+    personagens: [sebastiao:alcacer]
+    visual: "Registo translúcido: o jovem rei vira as costas aos conselheiros, mão erguida a mandá-los calar."
+    encenacao: "The young king turns his back on his counsellors, one hand raised to silence them, chin up."
+    estilos:
+      azulejo: "A record of the past: a loose tile panel with irregular edges."
+    textos: []
+  - id: q3
+    plano: plano geral
+    local: arquivo
+    personagens: [sebastiao:recuperacao]
+    visual: "Sebastião sozinho de túnica, diante de dezenas de registos flutuantes da sua vida."
+    encenacao: "Wide: Sebastião alone in a tunic before dozens of floating records of his life."
+    estilos:
+      azulejo: "Dozens of single loose tiles floating around him, each with a small scene of his life (coronation, hunt, ships, battle)."
+    textos: []
+  - id: q4
+    plano: grande plano
+    registo: simples
+    local: arquivo
+    personagens: [sebastiao:recuperacao]
+    visual: "O rosto de Sebastião, olhos húmidos, maxilar cerrado."
+    encenacao: "Close-up of Sebastião, eyes wet, jaw clenched, holding back."
+    textos: []
+  - id: q5
+    plano: plano médio
+    local: arquivo
+    personagens: [observadores]
+    visual: "O segundo Observador aproxima-se em silêncio por trás."
+    encenacao: "The second Observer approaches silently from behind him, tall, not touching him."
+    textos: []
+  - id: q6
+    plano: plano médio
+    local: arquivo
+    personagens: [sebastiao:recuperacao]
+    visual: "Sebastião, de olhar baixo, humilde pela primeira vez."
+    encenacao: "Sebastião looking down, humble for the first time, shoulders lowered, hands open at his sides."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Não consigo sozinho. Nunca consegui."}
+
+- numero: 31
+  ato: 3
+  mundo: sagrado
+  layout: splash_inset
+  quadros:
+  - id: q1
+    plano: plano geral
+    local: dominio
+    personagens: [observadores, sebastiao:recuperacao, espada]
+    visual: >-
+      O primeiro Observador estende um volume envolto em pano cinzento; o pano abre-se e revela
+      o Punho dourado da Espada de São Jorge. Uma luz quente e dourada nasce no salão frio e
+      reflete-se no chão de obsidiana. Sebastião olha.
+    encenacao: "Wide: the first Observer holds out a bundle wrapped in grey cloth; the cloth opens and reveals the golden Hilt of the Sword of Saint George; warm light is born in the cold hall and reflects on the floor; Sebastião watches."
+    estilos:
+      azulejo: "The warm yellow-ochre glaze of the Hilt spreads over the surrounding blue tiles like a dawn."
+    textos:
+    - {tipo: fala, quem: obs1, texto: "O Punho. Do cofre mais fundo do Vaticano. Nenhum homem lhe tocou em quatrocentos anos.", pos: topo-esq}
+  - id: q2
+    plano: pormenor
+    registo: simples
+    local: dominio
+    personagens: [espada]
+    visual: "A mão de Sebastião, hesitante, a aproximar-se do pomo com São Jorge em relevo."
+    encenacao: "Detail: Sebastião's hand, hesitant, approaching the pommel with Saint George in relief."
+    textos: []
+
+- numero: 32
+  ato: 3
+  mundo: sagrado
+  layout: tres_h
+  quadros:
+  - id: q1
+    plano: plano médio
+    local: dominio
+    personagens: [sebastiao:recuperacao, espada]
+    visual: "Sebastião segura o Punho com as duas mãos; uma aura dourada calma envolve-o, sem explosões."
+    encenacao: "Sebastião holds the Hilt in both hands at his chest, eyes closed; a calm golden aura around him, no explosions."
+    estilos:
+      azulejo: "Yellow-ochre glaze softly around him."
+    textos:
+    - {tipo: pensamento, quem: sebastiao, texto: "Não é força. É... paz."}
+    - {tipo: fala, quem: obs2, texto: "Não te torna mais forte. Torna a Lâmina inútil contra ti."}
+  - id: q2
+    plano: plano largo
+    registo: simples
+    local: dominio
+    personagens: [sebastiao:vaticano]
+    visual: "A armadura renovada no anel de pedra: aço escuro sem ornamentos de vaidade, capa encarnado-escuro sóbrio."
+    encenacao: "Wide: the renewed armour standing in the stone ring: dark steel without vain ornament, a sober dark-red cape."
+    textos: []
+  - id: q3
+    plano: plano médio ao nível dos olhos
+    local: dominio
+    personagens: [sebastiao:vaticano, observadores]
+    visual: "Sebastião armado, o Punho à cintura, sóbrio, ao nível dos olhos dos Observadores."
+    encenacao: "Eye-level medium shot: Sebastião armed, the Hilt at his belt, sober, standing at the Observers' eye level."
+    textos:
+    - {tipo: fala, quem: obs1, texto: "Desta vez não estarás sozinho."}
+    - {tipo: fala, quem: sebastiao, texto: "Quem lutará comigo?"}
+    - {tipo: fala, quem: obs1, texto: "Homens que juraram guardar uma porta."}
+
+- numero: 33
+  ato: 3
+  mundo: sombrio
+  layout: grande_topo_duas
+  quadros:
+  - id: q1
+    plano: plano geral
+    local: roma_colina
+    personagens: [ivan:lamina, oprichniki:gelo]
+    visual: >-
+      Numa colina fora de Roma, Ivan e o seu pequeno grupo, de costas, olham a cidade. Ao
+      longe, o tambor sem cúpula de São Pedro, envolto em andaimes, sob uma tempestade.
+    encenacao: "On a hill outside Rome, Ivan and his small group from behind look at the city; far away the domeless drum of St Peter's in scaffolding under a storm."
+    textos:
+    - {tipo: local, texto: "Roma. Dezembro de 1578."}
+    - {tipo: fala, quem: ivan, estilo: gelo, texto: "A primeira Roma.", pos: baixo-dir}
+  - id: q2
+    plano: contrapicado
+    registo: simples
+    local: roma_colina
+    personagens: [ivan:lamina]
+    visual: "Ivan ergue a Lâmina; a tempestade gira sobre a cidade, o céu escurece em espiral."
+    encenacao: "Low angle: Ivan raises the Blade; the storm spirals over the city."
+    estilos:
+      azulejo: "Composition of the Adamastor panels: the storm clouds above Rome forming a vast spiral."
+    textos: []
+  - id: q3
+    plano: plano médio
+    local: dominio
+    personagens: [observadores]
+    visual: "No Domínio, o mapa de luz rasga-se: um ponto azul-gelo intenso acende-se sobre Roma. O segundo Observador aponta."
+    encenacao: "In the Observers' realm, the tile map tears; an intense icy point lights up over Rome; the second Observer points at it."
+    estilos:
+      azulejo: "The map tiles over Rome crack open."
+    textos:
+    - {tipo: fala, quem: obs2, texto: "Ali."}
+
+- numero: 34
+  ato: 3
+  mundo: atemporal
+  layout: duas_h
+  quadros:
+  - id: q1
+    plano: plano médio
+    local: dominio
+    personagens: [sebastiao:vaticano, observadores]
+    visual: "Sebastião de pé no centro do anel de pedra, o Punho à cintura a brilhar suavemente."
+    encenacao: "Sebastião standing in the centre of the stone ring, the Hilt at his belt glowing softly, ready."
+    textos:
+    - {tipo: fala, quem: obs1, texto: "Quando chegares, eles chegam."}
+  - id: q2
+    plano: grande plano
+    registo: simples
+    local: dominio
+    personagens: [sebastiao:vaticano]
+    visual: "Rosto de Sebastião, calmo, sem arrogância."
+    encenacao: "Close-up of Sebastião, calm, without arrogance, a quiet doubt in his eyes."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Se eu cair..."}
+    - {tipo: fala, quem: obs2, texto: "Não cairás sozinho."}
+
+- numero: 35
+  ato: 3
+  mundo: atemporal
+  layout: splash
+  sangria: true
+  notas: "Gancho: a partida para Roma (rima com a p. 9)."
+  quadros:
+  - id: q1
+    plano: página inteira
+    local: dominio
+    personagens: [sebastiao:vaticano]
+    visual: >-
+      Sebastião, de frente para o leitor desta vez, entra numa fenda vertical de luz; atrás
+      dele, através da fenda, vê-se uma tempestade sobre o Vaticano em obras. A luz dourada do
+      Punho mistura-se com a prata da fenda.
+    encenacao: "Sebastião, facing the reader this time, steps into a vertical rift of light; behind him, through the rift, a storm over the Vatican under construction."
+    estilos:
+      azulejo: "Mirror of the first rift: the baroque panel has a hole of fallen tiles behind him showing the storm over the Vatican; the Hilt's yellow-ochre glow mixes with the bare white."
+    textos: []
+
+# ============================================================ ATO 4 — VATICANO
+- numero: 36
+  ato: 4
+  mundo: sombrio
+  layout: splash
+  sangria: true
+  notas: "Splash 3 de 5: chegada à entrada do Vaticano."
+  quadros:
+  - id: q1
+    plano: página inteira
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano, guarda, capitao]
+    visual: >-
+      Na escadaria diante da velha basílica, de noite, sob chuva e relâmpagos, uma névoa branca
+      abre-se e dela sai D. Sebastião. Uma linha de Guardas Suíços aponta-lhe as alabardas,
+      assustados. Ao fundo, o tambor sem cúpula envolto em andaimes, recortado por um relâmpago.
+    encenacao: "On the steps before the old basilica at night, in rain and lightning, Sebastião steps out of white mist; a line of frightened Swiss Guards points halberds at him; the domeless drum in scaffolding lit by lightning behind."
+    estilos:
+      azulejo: "The mist is a patch of unpainted white tiles from which he is being painted in."
+    textos:
+    - {tipo: local, texto: "Vaticano. A mesma noite."}
+
+- numero: 37
+  ato: 4
+  mundo: sombrio
+  layout: dialogo_7
+  quadros:
+  - id: q1
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [capitao]
+    visual: "O capitão da Guarda, alabarda apontada, chuva a escorrer do morrião."
+    encenacao: "Captain of the Guard, halberd levelled, rain dripping from his morion, suspicious, shouting."
+    textos:
+    - {tipo: fala, quem: capitao, estilo: grito, texto: "Alto! Quem sois?"}
+  - id: q2
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano]
+    visual: "Sebastião pousa a espada no degrau, mãos abertas, humilde."
+    encenacao: "Sebastião lays his sword on the step, hands open, humble, kneeling on one knee."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Um soldado. Não vos peço que confieis em mim."}
+  - id: q3
+    plano: grande plano
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [capitao]
+    visual: "O capitão olha, desconfiado, para a luz dourada que sai do Punho à cintura de Sebastião."
+    encenacao: "Close-up: the captain looks suspiciously at the golden light coming from the Hilt at Sebastião's belt."
+    estilos:
+      azulejo: "The glow is yellow-ochre glaze."
+    textos:
+    - {tipo: fala, quem: capitao, texto: "Que luz é essa?"}
+  - id: q4
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano]
+    visual: "Sebastião, ao nível dos olhos, sério."
+    encenacao: "Eye-level: Sebastião, serious, rain on his face, speaking plainly."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Vem aí uma coisa que as vossas alabardas não conhecem. Peço-vos só que fiqueis."}
+  - id: q5
+    plano: pormenor
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [guarda]
+    visual: "Aos pés de um jovem guarda, as poças de chuva nos degraus começam a congelar em espinhos de geada."
+    encenacao: "Detail at the feet of a young guard: rain puddles on the steps start to freeze into frost spikes."
+    estilos:
+      azulejo: "The glaze crazes like frost from the puddles."
+    textos:
+    - {tipo: fala, quem: guarda, texto: "Capitão... a chuva... está a gelar."}
+  - id: q6
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [capitao]
+    visual: "O capitão olha para a praça escura, onde o vento gelado apaga as tochas uma a uma."
+    encenacao: "The captain looks out at the dark square, where the freezing wind puts out the torches one by one."
+    textos: []
+  - id: q7
+    plano: plano largo
+    local: vaticano_escadaria
+    personagens: [capitao, guarda, sebastiao:vaticano]
+    visual: "O capitão ergue a alabarda e a linha de guardas fecha-se ao lado de Sebastião."
+    encenacao: "Wide: the captain raises his halberd and the line of guards closes beside Sebastião, shoulder to shoulder."
+    textos:
+    - {tipo: fala, quem: capitao, estilo: grito, texto: "Fechem a linha! Ao lado dele!"}
+
+- numero: 38
+  ato: 4
+  mundo: sombrio
+  layout: grande_topo_duas
+  quadros:
+  - id: q1
+    plano: plano geral de localização
+    registo: simples
+    local: vaticano
+    personagens: []
+    visual: >-
+      O Vaticano em obras sob a tempestade: o tambor sem cúpula e os andaimes, a fachada velha,
+      a praça de terra irregular, o obelisco ao lado da basílica. Pela praça avança uma maré de
+      sombras e geada.
+    encenacao: "High establishing view from above the colonnade line: in the foreground the domeless drum of St Peter's caged in wooden scaffolding and cranes, the old Constantinian facade, the uneven earth square with the obelisk still beside the basilica (1578); from the far edge a tide of shadow and frost rolls across the square toward the steps."
+    estilos:
+      azulejo: "The tide is crazing and darkened manganese tiles advancing over the white glaze of the square."
+    textos: []
+  - id: q2
+    plano: plano médio
+    local: vaticano
+    personagens: [ivan:lamina, oprichniki:gelo]
+    visual: "Da cortina de chuva emerge Ivan com a Lâmina, os Oprichniki de olhos azuis acesos atrás dele."
+    encenacao: "Ivan steps out of a curtain of slanting rain toward the viewer, Blade held low and trailing frost, cadaverous face lit from below; behind him a wedge of oprichniki with glowing eyes, the nearest ones sharp, the rest dissolving into rain."
+    textos: []
+  - id: q3
+    plano: plano médio
+    local: vaticano
+    personagens: [ivan:lamina]
+    visual: "Ivan para ao ver, no topo da escadaria, a figura de Sebastião entre os guardas."
+    encenacao: "Reverse angle from behind Ivan's shoulder at the foot of the stairs: he stops dead, head lifted; far up, small and lit by the Hilt, Sebastião stands among the halberds at the top of the steps."
+    textos: []
+
+- numero: 39
+  ato: 4
+  mundo: sombrio
+  layout: duas_h_grande_baixo
+  notas: "Gancho: frente a frente."
+  quadros:
+  - id: q1
+    plano: grande plano
+    registo: simples
+    local: vaticano
+    personagens: [ivan:lamina]
+    visual: "O rosto cadavérico de Ivan, geada na barba, olhos azul-gelo, um meio sorriso."
+    encenacao: "Tight close-up, slightly from below: Ivan's cadaverous face, frost in his beard, glowing eyes, a half smile of recognition and contempt, rain running down his cheeks."
+    textos:
+    - {tipo: fala, quem: ivan, estilo: gelo, texto: "O rei morto."}
+  - id: q2
+    plano: plano largo por trás da linha da Guarda
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano, guarda, ivan:lamina]
+    visual: >-
+      Por trás da linha de alabardas: Sebastião ao centro, de costas para nós; lá em baixo, na
+      praça, Ivan e as sombras. Chuva e relâmpago.
+    encenacao: "Camera low behind the line of guards: halberd shafts and morions frame the foreground; Sebastião in the centre with his back to us, the Hilt's glow at his hip; far below in the square, Ivan and the shadows; lightning splits the sky over the scaffolding."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Ainda não.", pos: topo-centro}
+
+- numero: 40
+  ato: 4
+  mundo: sombrio
+  layout: splash_inset
+  quadros:
+  - id: q1
+    plano: plano geral
+    local: vaticano_escadaria
+    personagens: [oprichniki:gelo, guarda]
+    visual: >-
+      O ataque começa: uma maré de geada sobe pelos degraus como uma onda, sombras trepam pelos
+      andaimes, os Oprichniki carregam escadaria acima com sabres erguidos.
+    encenacao: "Wide diagonal from the top of the stairs looking down: a wave of frost surges up the steps, shadows crawl up the scaffolding like ink, oprichniki charge upward with sabres raised, the guards' halberd points in the foreground."
+    estilos:
+      azulejo: "Composition of the Adamastor panels: the shadow tide rises like a giant figure in the storm clouds over the basilica; the frost wave is crazing running up the tiles."
+    textos:
+    - {tipo: sfx, texto: "KRRRSSHHH", pos: topo-esq}
+  - id: q2
+    plano: grande plano
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [guarda]
+    visual: "Um jovem guarda suíço, de olhos fechados, a rezar por entre dentes, alabarda apertada."
+    encenacao: "Tight close-up: a very young Swiss Guard, eyes shut, praying through clenched teeth, both fists white around his halberd, rain on his face."
+    estilos:
+      azulejo: "Behind him, set in the wall, a small devotional 'registo' tile plaque of Our Lady with a simple frame."
+    textos:
+    - {tipo: fala, quem: guarda, estilo: sussurro, texto: "Ave Maria, gratia plena..."}
+
+- numero: 41
+  ato: 4
+  mundo: sagrado
+  layout: obliquo_3
+  quadros:
+  - id: q1
+    plano: plano largo
+    local: vaticano_escadaria
+    personagens: [guarda, capitao]
+    visual: "A muralha de alabardas firmada nos degraus, os guardas ombro com ombro."
+    encenacao: "Wide side view along the steps: a wall of halberds braced at an angle, guards shoulder to shoulder, the captain at the end of the line shouting with his arm raised; frost and shadows below."
+    textos:
+    - {tipo: fala, quem: capitao, estilo: grito, texto: "Firmes!"}
+  - id: q2
+    plano: plano médio
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano]
+    visual: "A luz dourada do Punho de Sebastião cria uma bolha quente; a geada para no último degrau, como contra um muro invisível."
+    encenacao: "Medium shot from the step below: Sebastião in the line, the Hilt's warm light around him like a dome; the frost wave stops dead at the last step as if against an invisible wall."
+    estilos:
+      azulejo: "A clean horizontal line across the tiles: crazed frosty tiles below, intact tiles touched with yellow ochre above."
+    textos: []
+  - id: q3
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [oprichniki:gelo, guarda]
+    visual: "Os Oprichniki chocam contra as alabardas; madeira a estalar, faíscas."
+    encenacao: "Close impact shot: oprichniki crash into the halberds; wooden shafts snapping, a mask hitting a blade, sparks and rain flying."
+    estilos:
+      azulejo: "A tile cracks at the point of impact."
+    textos:
+    - {tipo: sfx, texto: "KRAK!", pos: topo-dir}
+
+- numero: 42
+  ato: 4
+  mundo: sombrio
+  layout: acao_5
+  notas: "O custo humano."
+  quadros:
+  - id: q1
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [guarda]
+    visual: "Um guarda tomba coberto de geada, a alabarda a escapar-lhe das mãos."
+    encenacao: "A guard topples backward down the steps covered in frost, mouth open, his halberd slipping from his fingers in the foreground."
+    textos: []
+  - id: q2
+    plano: plano médio
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [oprichniki:gelo]
+    visual: "Um sabre gelado corta a chuva."
+    encenacao: "Only the arc of a frozen sabre slicing through the vertical lines of rain, drops shattering into ice; no figure."
+    estilos:
+      azulejo: "Mostly white tiles, the blade's arc and broken rain lines in blue."
+    textos: []
+  - id: q3
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano, guarda]
+    visual: "Sebastião luta no meio da linha, ao lado dos guardas, não à frente deles."
+    encenacao: "Medium-wide: Sebastião fights inside the line, shoulder to shoulder with two guards, not ahead of them, parrying a sabre that threatens the guard next to him."
+    textos: []
+  - id: q4
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [guarda]
+    visual: "Um guarda arrastado para as sombras pelos pés, a gritar."
+    encenacao: "Low angle: a guard is dragged by his ankles into the shadows, screaming, fingers clawing at the wet steps."
+    estilos:
+      azulejo: "The shadows that pull him are tiles missing from the panel, black holes of mortar."
+    textos: []
+  - id: q5
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano, guarda]
+    visual: "Sebastião agarra um guarda ferido pela gola e puxa-o para trás da linha."
+    encenacao: "Sebastião grabs a wounded guard by the collar and hauls him behind the line with one arm, turning his head to shout an order, sword still raised in the other hand."
+    textos:
+    - {tipo: fala, quem: sebastiao, estilo: grito, texto: "Atrás de mim! Recuai um degrau, não mais!"}
+
+- numero: 43
+  ato: 4
+  mundo: sombrio
+  layout: grelha_6
+  quadros:
+  - id: q1
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano, capitao]
+    visual: "Sebastião aponta para os andaimes ao capitão."
+    encenacao: "Sebastião points up with his sword at the scaffolding, shouting to the captain beside him; camera low so the scaffolding looms overhead with shadows climbing it."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Os andaimes! Sobem pelos andaimes!"}
+  - id: q2
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [capitao, guarda]
+    visual: "O capitão dá ordem a três arcabuzeiros, que acendem as mechas à chuva."
+    encenacao: "The captain barks an order at three arquebusiers who shield their slow matches from the rain with their hands and hats as they light them."
+    textos:
+    - {tipo: fala, quem: capitao, estilo: grito, texto: "Arcabuzes! Ao alto!"}
+  - id: q3
+    plano: plano largo
+    local: vaticano
+    personagens: [guarda]
+    visual: "Uma descarga de arcabuzes: fumo e fogo contra os andaimes."
+    encenacao: "Wide: a volley of arquebuses from the steps, three muzzle flashes and thick smoke rolling toward the scaffolding."
+    estilos:
+      azulejo: "Smoke and flashes are white glaze left unpainted."
+    textos:
+    - {tipo: sfx, texto: "BLAM! BLAM!", pos: topo-esq}
+  - id: q4
+    plano: plano largo
+    registo: simples
+    local: vaticano
+    personagens: [oprichniki:gelo]
+    visual: "Sombras e dois Oprichniki caem dos andaimes."
+    encenacao: "Wide, from below the scaffolding: shadows and two oprichniki fall from the wooden beams against the stormy sky."
+    textos: []
+  - id: q5
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [oprichniki:gelo, guarda]
+    visual: "Pelo flanco direito, Oprichniki rompem a linha."
+    encenacao: "Medium-wide from the right flank: oprichniki break through the line, a guard knocked aside, a gap opening."
+    estilos:
+      azulejo: "The line of guards across the tiles is broken like a missing row of tiles."
+    textos: []
+  - id: q6
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano, capitao]
+    visual: "Sebastião e o capitão costas com costas, cercados, a respirar com força."
+    encenacao: "Sebastião and the captain back to back in a circle of enemies, breathing hard, rain and steam, the captain glancing sideways at the king with new respect."
+    textos:
+    - {tipo: fala, quem: capitao, texto: "Lutais como um rei."}
+    - {tipo: fala, quem: sebastiao, texto: "Já não sou."}
+
+- numero: 44
+  ato: 4
+  mundo: sombrio
+  layout: obliquo_4
+  quadros:
+  - id: q1
+    plano: plano largo
+    local: vaticano_escadaria
+    personagens: [capitao, oprichniki:gelo]
+    visual: "A alabarda do capitão engancha um Oprichnik pelo ombro e derruba-o."
+    encenacao: "Wide: the captain's halberd hooks an oprichnik by the shoulder and pulls him down the steps in an arc."
+    textos: []
+  - id: q2
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano, oprichniki:gelo]
+    visual: "A espada de Sebastião racha a máscara de ferro de um Oprichnik."
+    encenacao: "Medium shot: Sebastião's downward cut splits an oprichnik's iron dog-muzzle mask, the mask halves flying apart."
+    textos:
+    - {tipo: sfx, texto: "TCHAK", pos: topo-esq}
+  - id: q3
+    plano: grande plano
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [oprichniki:gelo]
+    visual: "Por trás da máscara rachada, a luz azul dos olhos do Oprichnik vacila junto ao brilho dourado do Punho."
+    encenacao: "Close-up: behind the cracked mask, the oprichnik's eye glow flickers and fades as the Hilt's golden light touches it; a human eye showing through."
+    estilos:
+      azulejo: "One eye bright white glaze, the other already ordinary, painted blue."
+    textos: []
+  - id: q4
+    plano: plano largo
+    local: vaticano_escadaria
+    personagens: [ivan:lamina, guarda]
+    visual: "Ivan sobe os degraus por entre a batalha; os guardas que se metem no seu caminho ficam cobertos de geada."
+    encenacao: "Wide: Ivan climbs the steps calmly through the battle; guards who step into his way freeze into frost-covered statues on either side of him."
+    estilos:
+      azulejo: "The frozen guards are crazed tiles."
+    textos: []
+
+- numero: 45
+  ato: 4
+  mundo: sombrio
+  layout: tres_h
+  notas: "Gancho: o confronto."
+  quadros:
+  - id: q1
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [ivan:lamina, capitao]
+    visual: "Ivan atinge o capitão com a Lâmina de raspão; a couraça cobre-se de geada e o capitão cai de joelhos."
+    encenacao: "Ivan grazes the captain with the Blade; his breastplate frosts over and he drops to his knees, halberd falling."
+    textos: []
+  - id: q2
+    plano: grande plano
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano]
+    visual: "O rosto de Sebastião a ver o capitão cair."
+    encenacao: "Close-up: Sebastião's face watching the captain fall, rage held under control, jaw tight."
+    textos: []
+  - id: q3
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano, ivan:lamina]
+    visual: "Sebastião e Ivan frente a frente no mesmo degrau, à chuva; Sebastião à esquerda, Ivan à direita."
+    encenacao: "Medium shot at step level: Sebastião on the left and Ivan on the right on the same step, face to face in the rain, weapons ready, the steps falling away below them."
+    textos:
+    - {tipo: fala, quem: ivan, estilo: gelo, texto: "Desta vez ninguém te leva daqui."}
+
+- numero: 46
+  ato: 4
+  mundo: sagrado
+  layout: splash_inset
+  quadros:
+  - id: q1
+    plano: plano largo
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano, ivan:lamina]
+    visual: >-
+      O choque: a Lâmina de Ivan bate na espada de Sebastião, que segura o Punho na mão
+      esquerda. A geada azul que salta da Lâmina desfaz-se em vapor ao tocar a luz dourada,
+      sem passar para ele. Os dois a fazer força, cara a cara.
+    encenacao: "Wide clash: Ivan's Blade strikes Sebastião's sword; Sebastião holds the Hilt in his left hand; the frost leaping from the Blade turns to steam on touching the golden light; both straining, faces inches apart."
+    estilos:
+      azulejo: "On the left the tiles are warm with yellow ochre, on the right crazed with frost; they meet in a line of steam along the tile joint."
+    textos:
+    - {tipo: sfx, texto: "KSSSHHH", pos: topo-esq}
+    - {tipo: fala, quem: sebastiao, texto: "Aqui o teu gelo não me toca.", pos: baixo-esq}
+  - id: q2
+    plano: grande plano
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [ivan:lamina]
+    visual: "Os olhos azul-gelo de Ivan arregalam-se de surpresa."
+    encenacao: "Extreme close-up: Ivan's glowing eyes widen in surprise."
+    textos: []
+
+- numero: 47
+  ato: 4
+  mundo: sombrio
+  layout: acao_5
+  quadros:
+  - id: q1
+    plano: plano largo
+    local: vaticano_escadaria
+    personagens: [ivan:lamina, sebastiao:vaticano]
+    visual: "Ivan ataca com fúria, golpes largos e descontrolados."
+    encenacao: "Wide: Ivan attacks in fury with wide uncontrolled blows, frost spraying; Sebastião backing up a step."
+    textos: []
+  - id: q2
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano]
+    visual: "Sebastião apara com a espada na direita, o Punho na esquerda, cansado."
+    encenacao: "Sebastião parries with the sword in his right hand, the Hilt in his left, arms trembling, tired."
+    textos: []
+  - id: q3
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano, ivan:lamina]
+    visual: "Os dois afastam-se um passo, a respirar com força; vapor sai das bocas."
+    encenacao: "Side view: the two step apart, breathing hard, steam from their mouths, rain between them."
+    textos: []
+  - id: q4
+    plano: grande plano
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [ivan:lamina]
+    visual: "O rosto de Ivan, mais cadavérico, veias azuladas no pescoço."
+    encenacao: "Close-up: Ivan's face more cadaverous, bluish veins on his neck."
+    estilos:
+      azulejo: "Crazing spreads across his face like frost."
+    textos: []
+  - id: q5
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano]
+    visual: "Sebastião escorrega num degrau gelado e cai sobre um joelho."
+    encenacao: "Sebastião slips on an icy step and drops onto one knee, catching himself with his sword hand."
+    textos: []
+
+- numero: 48
+  ato: 4
+  mundo: sombrio
+  layout: dialogo_7
+  quadros:
+  - id: q1
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [ivan:lamina, sebastiao:vaticano]
+    visual: "Lâminas cruzadas, Ivan por cima a empurrar, Sebastião de joelho."
+    encenacao: "Crossed blades, Ivan above pushing down with all his weight, Sebastião on one knee holding him off."
+    textos:
+    - {tipo: fala, quem: ivan, estilo: gelo, texto: "Moscovo é a terceira Roma. Esta é só a primeira."}
+  - id: q2
+    plano: grande plano
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [ivan:lamina]
+    visual: "A boca de Ivan, geada na barba."
+    encenacao: "Tight close-up: Ivan's mouth and frosted beard, teeth bared as he speaks."
+    textos:
+    - {tipo: fala, quem: ivan, estilo: gelo, texto: "Depois desta, a Europa inteira ajoelha."}
+  - id: q3
+    plano: grande plano
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano]
+    visual: "Sebastião em esforço, calado, os olhos a desviarem-se para lá de Ivan."
+    encenacao: "Close-up: Sebastião straining, silent, his eyes sliding past Ivan toward something behind him."
+    textos: []
+  - id: q4
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [capitao]
+    visual: "Atrás de Ivan, o capitão ferido arrasta-se no chão até à sua alabarda."
+    encenacao: "Behind Ivan, low on the steps, the wounded captain drags himself toward his halberd, frost on his breastplate."
+    textos: []
+  - id: q5
+    plano: grande plano
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano]
+    visual: "O olhar de Sebastião cruza-se com o do capitão. Um aceno mínimo."
+    encenacao: "Close-up: Sebastião's gaze meets the captain's; a minimal nod."
+    textos: []
+  - id: q6
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [ivan:lamina]
+    visual: "Ivan inclina-se mais, triunfante."
+    encenacao: "Ivan leans in further, triumphant, looming over the kneeling king."
+    textos:
+    - {tipo: fala, quem: ivan, estilo: gelo, texto: "Não respondes, rei?"}
+  - id: q7
+    plano: grande plano
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano]
+    visual: "Sebastião, calmo."
+    encenacao: "Close-up: Sebastião, suddenly calm, the hint of a smile."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Não estou sozinho."}
+
+- numero: 49
+  ato: 4
+  mundo: sombrio
+  layout: obliquo_3
+  notas: "Gancho: a Lâmina no ar."
+  quadros:
+  - id: q1
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [capitao, ivan:lamina]
+    visual: "A alabarda do capitão engancha o braço de Ivan por trás e puxa-o."
+    encenacao: "The captain's halberd hooks Ivan's arm from behind and yanks it back, Ivan's face twisting in surprise."
+    textos:
+    - {tipo: sfx, texto: "TCHAC", pos: topo-dir}
+  - id: q2
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano, ivan:lamina]
+    visual: "Sebastião ergue-se e, num golpe seco, arranca a Lâmina da mão de Ivan."
+    encenacao: "Sebastião rises and with one sharp upward blow knocks the Blade out of Ivan's hand."
+    textos: []
+  - id: q3
+    plano: plano largo
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [espada]
+    visual: "A Lâmina negra a rodopiar no ar sobre a escadaria, à chuva, a deixar um rasto azul-gelo."
+    encenacao: "Wide: the black Blade spinning in the air above the stairs in the rain, leaving an icy trail."
+    estilos:
+      azulejo: "The trail is a line of crazed tiles."
+    textos: []
+
+- numero: 50
+  ato: 4
+  mundo: sombrio
+  layout: grande_topo_duas
+  quadros:
+  - id: q1
+    plano: plano largo
+    local: vaticano_escadaria
+    personagens: [espada]
+    visual: "A Lâmina cai nos degraus e desliza, a geada a espalhar-se à sua volta."
+    encenacao: "Wide, low: the Blade lands on the steps and slides, frost spreading around it."
+    textos:
+    - {tipo: sfx, texto: "KLANG", pos: topo-esq}
+  - id: q2
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [ivan:lamina]
+    visual: "Ivan atira-se ao chão para a apanhar, mão estendida."
+    encenacao: "Ivan throws himself face-down on the steps to grab it, arm fully outstretched, desperate."
+    textos: []
+  - id: q3
+    plano: pormenor
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano, espada]
+    visual: "A manopla de Sebastião fecha-se primeiro sobre o espigão da Lâmina; a geada sobe-lhe pela manopla e para na luz dourada."
+    encenacao: "Detail: Sebastião's gauntlet closes first on the Blade's tang; frost climbs his gauntlet and stops at the golden light."
+    estilos:
+      azulejo: "Crazing stops at a clean line where the yellow ochre begins."
+    textos: []
+
+- numero: 51
+  ato: 4
+  mundo: sagrado
+  layout: quatro_tiras
+  notas: "Gancho: o encaixe."
+  quadros:
+  - id: q1
+    plano: plano médio largo
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano, espada]
+    visual: "Sebastião de joelhos, o Punho dourado na mão esquerda, a Lâmina negra na direita."
+    encenacao: "Sebastião on his knees, golden Hilt in his left hand, black Blade in his right, arms apart, about to bring them together."
+    textos: []
+  - id: q2
+    plano: pormenor
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [espada]
+    visual: "O espigão da Lâmina a aproximar-se da ranhura vazia na guarda do Punho."
+    encenacao: "Detail: the Blade's tang approaching the empty slot in the Hilt's guard."
+    estilos:
+      azulejo: "The two pieces on two different tiles, about to meet across the joint."
+    textos: []
+  - id: q3
+    plano: grande plano
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [ivan:lamina]
+    visual: "O rosto de Ivan, aterrorizado, a gritar."
+    encenacao: "Close-up: Ivan's face, terrified, screaming, reaching out."
+    textos:
+    - {tipo: fala, quem: ivan, estilo: grito, texto: "NÃO—"}
+  - id: q4
+    plano: pormenor extremo
+    registo: simples
+    local: vaticano_escadaria
+    personagens: [espada]
+    visual: "Pormenor do encaixe: o espigão da lâmina alinha-se com a ranhura do Punho, completando a Espada de São Jorge."
+    encenacao: "Extreme close-up of the ceremonial sword's fitting: the blade's narrow metal end aligns with the opening in the Hilt, completing the object in a careful, quiet assembly."
+    estilos:
+      azulejo: "The tile joint between the two pieces closes and disappears."
+    textos:
+    - {tipo: sfx, texto: "klik", pos: centro-dir}
+
+- numero: 52
+  ato: 4
+  mundo: sagrado
+  layout: splash
+  sangria: true
+  notas: "Splash 4 de 5: a Espada unificada. Sem pose heroica: ajoelhado."
+  quadros:
+  - id: q1
+    plano: página inteira
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano, espada]
+    visual: >-
+      D. Sebastião, ajoelhado na escadaria e inteiramente vestido com a armadura renascentista,
+      segura a Espada de São Jorge unificada horizontalmente diante do peito, num gesto cerimonial.
+      As gravações da lâmina passam de azul a ouro. Da espada irradia-se um anel de luz quase branca
+      que se expande pela escadaria, dissipando a geada, as sombras e a chuva. Os guardas e Oprichniki
+      ao fundo protegem os olhos.
+    encenacao: "Wide full-page composition: show the fully armored king in a dignified kneeling pose, holding the unified sword horizontally at chest height in a devotional gesture. Keep the sword, expanding ring of near-white light and guards shielding their eyes clearly visible; the ring sweeps away frost, shadows and rain."
+    estilos:
+      azulejo: "The ring of light repairs the panel as it passes: cracked and fallen tiles fly back into place and the crazing vanishes; inside the ring the tiles are whole and touched with yellow ochre. Full baroque frame."
+    textos: []
+
+- numero: 53
+  ato: 4
+  mundo: historico
+  layout: tres_h
+  quadros:
+  - id: q1
+    plano: plano geral
+    registo: simples
+    local: roma_telhados
+    personagens: []
+    visual: "O anel de luz passa sobre os telhados de Roma à noite e apaga a geada; a tempestade desfaz-se."
+    encenacao: "High wide view: the ring of light passes over the rooftops and domes of Rome at night and erases the frost; the storm dissolves."
+    estilos:
+      azulejo: "Behind the ring the tiles are clean, ahead of it still crazed."
+    textos: []
+  - id: q2
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [oprichniki:mortais]
+    visual: "Os Oprichniki caídos nos degraus, máscaras soltas, olhos humanos de novo, homens comuns a tossir."
+    encenacao: "The oprichniki fallen on the steps, masks loose, human eyes again, ordinary frightened men coughing."
+    textos: []
+  - id: q3
+    plano: plano largo
+    local: vaticano_escadaria
+    personagens: [guarda]
+    visual: "A geada derrete em chuva normal nos degraus; os guardas sobreviventes, exaustos, baixam as alabardas."
+    encenacao: "Wide: the frost melts into ordinary rain on the steps; the surviving guards, exhausted, lower their halberds, one sits down."
+    textos:
+    - {tipo: legenda, texto: "Em Roma choveu toda a noite. Só isso.", pos: baixo-esq}
+
+# ============================================================ RESOLUÇÃO
+- numero: 54
+  ato: resolucao
+  mundo: sombrio
+  layout: grelha_6_var
+  quadros:
+  - id: q1
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [ivan:kremlin]
+    visual: "Ivan de joelhos na chuva, sem a Lâmina, de repente velho e pequeno, olhos vazios; roupa negra encharcada."
+    encenacao: "Ivan on his knees in the rain without the Blade, suddenly old and small, empty eyes, soaked black clothes, hands limp."
+    textos: []
+  - id: q2
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [sebastiao:vaticano, ivan:kremlin]
+    visual: "Sebastião de pé diante dele, a espada unificada baixada, sem a erguer para o matar."
+    encenacao: "Sebastião standing over him, the unified sword lowered, point down, deliberately not raising it to kill."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Não és meu para matar."}
+  - id: q3
+    plano: plano largo
+    local: vaticano_escadaria
+    personagens: [ivan:kremlin]
+    visual: "Uma fenda de luz prateada abre-se atrás de Ivan."
+    encenacao: "Wide: a rift of silver light opens behind Ivan."
+    estilos:
+      azulejo: "The rift is tiles falling out of the wall behind him, revealing darkness."
+    textos:
+    - {tipo: legenda, estilo: observador, texto: "Devolvemo-lo ao lugar dele. Sem lembranças."}
+  - id: q4
+    plano: plano médio
+    registo: simples
+    local: nevoeiro
+    personagens: [ivan:kremlin]
+    visual: "Ivan dissolve-se em névoa branca."
+    encenacao: "Ivan dissolves into white mist."
+    estilos:
+      azulejo: "His figure becomes blank unpainted tiles."
+    textos: []
+  - id: q5
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [oprichniki:mortais]
+    visual: "Os Oprichniki desaparecem também na névoa, um a um."
+    encenacao: "The oprichniki vanish into the mist one by one along the steps."
+    estilos:
+      azulejo: "One by one, the tiles with their figures go blank."
+    textos: []
+  - id: q6
+    plano: plano médio
+    local: vaticano_escadaria
+    personagens: [capitao]
+    visual: "O capitão ferido, sentado num degrau, a olhar para a escadaria vazia."
+    encenacao: "The wounded captain sitting on a step, staring at the empty staircase."
+    textos: []
+
+- numero: 55
+  ato: resolucao
+  mundo: sombrio
+  layout: splash_inset
+  quadros:
+  - id: q1
+    plano: plano geral
+    local: kremlin
+    personagens: [ivan:kremlin]
+    visual: "Ivan acorda no chão da câmara do Kremlin, a olhar para as próprias mãos; os ícones de São Jorge nas paredes parecem observá-lo."
+    encenacao: "Wide: Ivan wakes on the floor of a Kremlin chamber, propped on one elbow, staring at his own hands; icons of Saint George on the walls seem to watch him."
+    estilos:
+      azulejo: "The icons on the walls are panels of tiles."
+    textos:
+    - {tipo: local, texto: "Moscovo. Kremlin."}
+    - {tipo: fala, quem: ivan, texto: "Quem... quem me viu?", pos: baixo-esq}
+  - id: q2
+    plano: grande plano
+    registo: simples
+    local: kremlin
+    personagens: [ivan:kremlin]
+    visual: "O olho de Ivan, arregalado, assombrado."
+    encenacao: "Extreme close-up: Ivan's eye, wide, haunted."
+    textos:
+    - {tipo: legenda, texto: "Ivan IV reinou ainda seis anos. Os cronistas descrevem-no cada vez mais desconfiado, assombrado por visões."}
+
+- numero: 56
+  ato: resolucao
+  mundo: historico
+  layout: tres_h
+  quadros:
+  - id: q1
+    plano: plano médio largo
+    local: vaticano_cofre
+    personagens: [sebastiao:vaticano, capitao, cardeal, espada]
+    visual: "Num cofre subterrâneo à luz de velas, Sebastião deposita a espada unificada sobre veludo vermelho numa arca de ferro. Ao lado, o capitão ligado e um velho cardeal arquivista."
+    encenacao: "In a candlelit underground vault, Sebastião lays the unified sword on red velvet in an iron chest; beside him the bandaged captain and an old cardinal archivist with a candle."
+    textos:
+    - {tipo: fala, quem: cardeal, texto: "Ficará aqui. Até que o mundo precise dela."}
+  - id: q2
+    plano: pormenor
+    registo: simples
+    local: vaticano_cofre
+    personagens: [cardeal]
+    visual: "A arca fechada com selos papais de lacre vermelho."
+    encenacao: "Detail: the closed chest sealed with red wax papal seals."
+    textos:
+    - {tipo: fala, quem: capitao, texto: "E o que contamos?"}
+    - {tipo: fala, quem: cardeal, texto: "Que houve uma tempestade."}
+  - id: q3
+    plano: plano médio
+    local: vaticano_cofre
+    personagens: [capitao, guarda]
+    visual: "O capitão e três guardas, mão no peito, a jurar silêncio diante da arca."
+    encenacao: "The captain and three guards, hand on heart, swearing silence before the chest."
+    textos: []
+
+- numero: 57
+  ato: resolucao
+  mundo: atemporal
+  layout: splash_inset
+  notas: "Gancho para futuros livros: o Renegado."
+  quadros:
+  - id: q1
+    plano: plano geral
+    local: arquivo
+    personagens: [renegado]
+    visual: "Num corredor de registos de luz, noutro tempo indefinido, a figura sem rosto do Renegado afasta-se, a tremer como imagem mal sintonizada; os registos por onde passa perdem a cor."
+    encenacao: "Wide: in a corridor of floating records, in an undefined other time, the faceless figure of the Renegade walks away, trembling like a badly tuned image; the records he passes lose their colour."
+    estilos:
+      azulejo: "The records are loose tiles; the ones he passes go blank white; his silhouette is made of missing tiles."
+    textos:
+    - {tipo: legenda, estilo: observador, texto: "Um de nós continua lá fora."}
+  - id: q2
+    plano: pormenor
+    registo: simples
+    local: arquivo
+    personagens: []
+    visual: "Um registo de luz a apagar-se, deixando um vazio negro."
+    encenacao: "Detail: a single record going out, leaving a black void."
+    estilos:
+      azulejo: "One loose tile whose painting fades, leaving only grey mortar."
+    textos: []
+
+# ============================================================ RECRUTAMENTO
+- numero: 58
+  ato: epilogo
+  mundo: atemporal
+  layout: dialogo_7
+  quadros:
+  - id: q1
+    plano: plano geral
+    local: dominio
+    personagens: [sebastiao:vaticano, observadores]
+    visual: "Sebastião de volta ao Domínio, exausto, armadura molhada, diante dos Observadores."
+    encenacao: "Wide: Sebastião back in the Observers' realm, exhausted, wet armour, standing before the Observers."
+    textos: []
+  - id: q2
+    plano: plano médio
+    local: dominio
+    personagens: [sebastiao:vaticano]
+    visual: "Sebastião com um sorriso cansado e esperançoso."
+    encenacao: "Sebastião with a tired, hopeful smile."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Está feito. Levai-me a Lisboa."}
+  - id: q3
+    plano: plano médio
+    local: dominio
+    personagens: [observadores]
+    visual: "Os dois Observadores em silêncio."
+    encenacao: "The two Observers in silence, not meeting his eyes."
+    textos: []
+  - id: q4
+    plano: plano médio
+    local: dominio
+    personagens: [sebastiao:vaticano]
+    visual: "O sorriso de Sebastião a desfazer-se."
+    encenacao: "Sebastião's smile fading."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "...Ou ao campo. Seja onde for. Para casa."}
+  - id: q5
+    plano: plano médio
+    local: dominio
+    personagens: [observadores]
+    visual: "O primeiro Observador."
+    encenacao: "The first Observer, gentle but firm."
+    textos:
+    - {tipo: fala, quem: obs1, texto: "Não há caminho para casa, Sebastião."}
+  - id: q6
+    plano: grande plano
+    registo: simples
+    local: dominio
+    personagens: [sebastiao:vaticano]
+    visual: "O rosto de Sebastião, a compreender."
+    encenacao: "Close-up: Sebastião's face, understanding."
+    textos: []
+  - id: q7
+    plano: plano médio
+    local: dominio
+    personagens: [observadores]
+    visual: "O segundo Observador, gentil."
+    encenacao: "The second Observer, gentle, a hand on his own chest."
+    textos:
+    - {tipo: fala, quem: obs2, texto: "Escuta, antes de responderes."}
+
+- numero: 59
+  ato: epilogo
+  mundo: atemporal
+  layout: atemporal_circulo
+  quadros:
+  - id: q1
+    plano: registo
+    local: alcacer
+    personagens: [sebastiao:alcacer, saadianos]
+    visual: "Registo translúcido do instante congelado: a lança parada diante do peito do rei em Alcácer-Quibir."
+    encenacao: "The frozen instant at Alcácer-Quibir: a Saadian lance stopped an inch from the king's chest, dust and banners frozen in the air."
+    estilos:
+      azulejo: "The same broken-tile rift as the opening of the book: the moment is a damaged panel, tiles cracked and missing around the lance."
+    textos:
+    - {tipo: fala, quem: obs1, texto: "Se voltares ao campo, a lança termina o que começou."}
+  - id: q2
+    plano: quadro circular
+    registo: chave
+    local: lisboa_1580
+    personagens: []
+    visual: "Registo translúcido: estandartes de Filipe II a entrar em Lisboa em 1580, povo em silêncio."
+    encenacao: "Circular panel: banners of Philip II entering Lisbon in 1580, the Portuguese people silent along the street."
+    estilos:
+      azulejo: "A round baroque medallion whose tiles are coming loose and tilting out of the grid, as if this history could fall apart."
+    textos:
+    - {tipo: fala, quem: obs2, texto: "Se voltares vivo a Lisboa, não haverá Cardeal-Rei, nem Filipe, nem 1580. Tudo o que veio depois deixaria de ser.", pos: centro}
+  - id: q3
+    plano: plano médio largo
+    registo: simples
+    local: dominio
+    personagens: [sebastiao:vaticano]
+    visual: "Sebastião de cabeça baixa."
+    encenacao: "Sebastião with his head bowed."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Faria o mesmo que Ivan."}
+    - {tipo: fala, quem: obs1, texto: "Sim."}
+
+- numero: 60
+  ato: epilogo
+  mundo: atemporal
+  layout: duas_h_grande_baixo
+  notas: "Página de silêncio. Fado."
+  quadros:
+  - id: q1
+    plano: grande plano
+    registo: simples
+    local: dominio
+    personagens: [sebastiao:vaticano]
+    visual: "A mão enluvada de Sebastião pousada sobre a Cruz de Cristo no peitoral."
+    encenacao: "Close-up: Sebastião's gloved hand resting on the Cross of Christ on his breastplate."
+    estilos:
+      azulejo: "The cross has a touch of red-brown manganese."
+    textos:
+    - {tipo: pensamento, quem: sebastiao, texto: "Perdi um reino em Marrocos. Perco-o outra vez."}
+  - id: q2
+    plano: plano geral muito largo
+    local: dominio
+    personagens: [sebastiao:vaticano]
+    visual: "Sebastião sentado sozinho à beira do anel de pedra, minúsculo no vazio azul-noite infinito, com registos de luz a flutuar ao longe."
+    encenacao: "Very wide: Sebastião sitting alone at the edge of the stone ring, tiny in the infinite void, records floating far away."
+    estilos:
+      azulejo: "A huge wall of blank white tiles with him painted small on just a few of them."
+    textos: []
+
+- numero: 61
+  ato: epilogo
+  mundo: atemporal
+  layout: grelha_6_var
+  quadros:
+  - id: q1
+    plano: plano médio
+    local: dominio
+    personagens: [observadores]
+    visual: "O primeiro Observador junto a Sebastião."
+    encenacao: "The first Observer beside Sebastião."
+    textos:
+    - {tipo: fala, quem: obs1, texto: "Quem nos traiu continua lá fora. Haverá outros Ivans, noutros séculos."}
+  - id: q2
+    plano: plano médio
+    local: dominio
+    personagens: [observadores]
+    visual: "O segundo Observador."
+    encenacao: "The second Observer."
+    textos:
+    - {tipo: fala, quem: obs2, texto: "Nós não lutamos. Precisamos de quem lute."}
+  - id: q3
+    plano: plano largo
+    local: dominio
+    personagens: [sebastiao:vaticano]
+    visual: "Sebastião levanta-se devagar."
+    encenacao: "Wide: Sebastião slowly stands up, from sitting."
+    textos: []
+  - id: q4
+    plano: pormenor
+    registo: simples
+    local: dominio
+    personagens: [observadores]
+    visual: "As mãos longas de um Observador estendem um manto curto prateado, dobrado."
+    encenacao: "Detail: the long hands of an Observer holding out a short folded silver cloak."
+    textos: []
+  - id: q5
+    plano: plano médio
+    local: dominio
+    personagens: [sebastiao:epilogo]
+    visual: "Sebastião coloca o manto prateado sobre os ombros, por cima da capa encarnada."
+    encenacao: "Sebastião places the silver cloak on his shoulders over the crimson cape."
+    textos: []
+  - id: q6
+    plano: grande plano
+    registo: simples
+    local: dominio
+    personagens: [sebastiao:epilogo]
+    visual: "O rosto de Sebastião, sereno e triste."
+    encenacao: "Close-up: Sebastião's face, serene and sad."
+    textos:
+    - {tipo: fala, quem: sebastiao, texto: "Então que o tempo me seja leve."}
+
+- numero: 62
+  ato: epilogo
+  mundo: nevoeiro
+  layout: dupla_esquerda
+  sangria: true
+  dupla_com: 63
+  notas: "Splash 5 de 5: página dupla. A imagem é partilhada com a p. 63."
+  quadros:
+  - id: q1
+    plano: página dupla
+    local: lisboa
+    personagens: [povo, sebastiao:epilogo]
+    visual: >-
+      Página dupla larga dividida ao meio por uma parede vertical de nevoeiro branco denso.
+      À esquerda: Lisboa quinhentista ao amanhecer na margem do Tejo, casario a subir até ao
+      Castelo de São Jorge, naus fundeadas, e gente simples (pescadores, mulheres de xaile, um
+      velho, uma criança) a olhar para o nevoeiro, à espera. À direita: chão de pedra negra
+      espelhada e vazio azul-noite; D. Sebastião de armadura escura com manto curto prateado,
+      a olhar para o seu povo com saudade, uma mão erguida a um palmo da névoa sem a tocar.
+      Melancólico, sem triunfo.
+    encenacao: "Wide double page split by a vertical wall of dense white fog. Left: 16th-century Lisbon at dawn on the Tagus, houses climbing to São Jorge castle, ships at anchor, simple people waiting at the shore. Right: Sebastião on black mirrored stone in the night-blue void, silver cloak, one hand raised a palm's width from the fog without touching it."
+    estilos:
+      azulejo: "Left half like the Great Panorama of Lisbon tile panel, fully painted; the fog is a wide band of unpainted white tiles; right half almost blank tiles with fine line."
+    textos:
+    - {tipo: legenda, texto: "Dizem que há-de voltar numa manhã de nevoeiro.", pos: baixo-esq}
+
+- numero: 63
+  ato: epilogo
+  mundo: nevoeiro
+  layout: dupla_direita
+  sangria: true
+  imagem_de: 62
+  quadros: []
+
+- numero: 64
+  ato: fim
+  mundo: nevoeiro
+  layout: splash
+  sangria: true
+  quadros:
+  - id: q1
+    plano: página inteira
+    local: nevoeiro
+    personagens: []
+    visual: "Só nevoeiro branco e suave, quase sem forma. Ao longe, muito ténue, o contorno de um rio."
+    encenacao: "Only soft white fog, almost formless; far away, very faint, the outline of a river."
+    estilos:
+      azulejo: "A wall of white tiles, painted only with one faint blue line of a river, as if the painter stopped there."
+    textos:
+    - {tipo: subtitulo, texto: "Fim do Livro I", pos: centro}
